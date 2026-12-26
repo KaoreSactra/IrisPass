@@ -1,9 +1,11 @@
 // Ponte entre o navegador (mensagens nativas via stdio) e o IrisPass (named pipe).
 'use strict'
 const net = require('node:net')
-const os = require('node:os')
+const fs = require('node:fs')
+const path = require('node:path')
 
-const PIPE = `\\\\.\\pipe\\irispass-${os.userInfo().username}`
+// O app grava o nome do canal ao lado deste arquivo, na pasta do usuário.
+const pipeName = () => fs.readFileSync(path.join(__dirname, 'pipe.txt'), 'utf8').trim()
 let socket = null
 
 function send(message) {
@@ -15,7 +17,7 @@ function send(message) {
 
 function connection() {
   if (socket) return socket
-  const current = net.connect(PIPE)
+  const current = net.connect(pipeName())
   const waiting = new Set()
   let buffer = ''
   current.waiting = waiting

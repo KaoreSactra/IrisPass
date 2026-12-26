@@ -5,3 +5,5 @@ extension/dist/
 Examples/
 *.kdbx
 *.keyx
+*.csv
+.env

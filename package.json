@@ -11,8 +11,9 @@
     "build:ext": "node scripts/build-extension.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "start": "electron-vite preview",
-    "dist": "npm run build && electron-builder --win",
-    "postinstall": "install-electron"
+    "dist": "npm run build && electron-builder --win --publish never",
+    "postinstall": "install-electron",
+    "release": "npm run build && electron-builder --win --publish always"
   },
   "build": {
     "appId": "com.irispass.app",
@@ -32,14 +33,24 @@
       }
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "artifactName": "IrisPass-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": true,
       "perMachine": false
-    }
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "KaoreSactra",
+        "repo": "IrisPass",
+        "releaseType": "release"
+      }
+    ]
   },
   "dependencies": {
+    "electron-updater": "^6.8.11",
     "hash-wasm": "^4.13.0",
     "kdbxweb": "^2.1.1",
     "qrcode": "^1.5.4"
@@ -55,6 +66,7 @@
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "esbuild": "^0.28.2",
+    "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.1.2",
@@ -62,5 +74,6 @@
   },
   "overrides": {
     "@xmldom/xmldom": "^0.8.15"
-  }
+  },
+  "repository": "github:KaoreSactra/IrisPass"
 }

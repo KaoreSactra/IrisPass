@@ -77,6 +77,8 @@ Não funciona em programas abertos como administrador.
 - `Ctrl+1`…`Ctrl+9` abre o cofre pela posição, `Ctrl+Tab` alterna entre os abertos, `Ctrl+L` bloqueia o atual e
   `Ctrl+Shift+L` bloqueia todos. A inatividade bloqueia todos.
 - Em Configurações você marca quais vão para o GitHub. A escolha vale para este PC.
+- Remover um cofre: botão direito (ou `⋯`) no nome, ou Configurações > Cofres. O arquivo vai para a Lixeira do Windows e
+  você escolhe se apaga também do GitHub. Se a cópia do GitHub ficar, dá para "Baixar de volta" na mesma tela.
 - A extensão procura em todos os cofres abertos; uma conta nova é salva no cofre que está na tela.
 
 ## Mais funções
@@ -115,3 +117,29 @@ Se o foco sair da janela escolhida, a digitação para. Programas abertos como a
 - Trocar a senha mestra (Configurações, com o cofre aberto) exige a sincronização em dia. Nos outros PCs, sincronize antes
   da troca: alterações ainda não enviadas com a senha antiga não podem ser juntadas.
 - Anexos: até 20 MB cada, por causa do limite de tamanho do GitHub.
+
+## Publicar uma atualização
+
+O app instalado procura versões nos releases de `KaoreSactra/IrisPass`, público ou privado (privado usa o login do `gh` ou o
+token salvo no app). Nada é instalado sem confirmação. Uma vez só, crie o repositório (ele precisa ter ao menos um commit):
+
+```powershell
+gh repo create KaoreSactra/IrisPass --private --add-readme
+```
+
+A cada versão nova, suba o número e publique:
+
+```powershell
+npm version patch --no-git-tag-version
+```
+
+```powershell
+$env:GH_TOKEN = gh auth token; npm run release
+```
+
+## Limites de segurança
+
+- O instalador não é assinado: a confiança na atualização é a sua conta do GitHub. Mantenha a verificação em duas etapas.
+- Um programa malicioso rodando com o seu usuário do Windows consegue alcançar o que você alcança (teclas, memória, arquivos).
+- A extensão pareada pode pedir a senha de qualquer site salvo; remova o pareamento apagando `paired` em `irispass.json`.
+- O login do `gh` tem acesso a todos os seus repositórios. Um token restrito ao repositório dos cofres expõe menos.

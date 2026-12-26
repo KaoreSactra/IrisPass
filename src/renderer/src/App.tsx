@@ -3,6 +3,7 @@ import type { AppState } from '../../shared/types'
 import { LockScreen } from './LockScreen'
 import { Vault } from './Vault'
 import { Settings } from './Settings'
+import { KeyRound } from 'lucide-react'
 import { Picker, type PickerData } from './Picker'
 
 export function App() {
@@ -46,10 +47,14 @@ export function App() {
     return () => window.removeEventListener('keydown', onKey)
   }, [state, go])
 
+  // Ao bloquear, a escolha de conta aberta some junto.
+  useEffect(() => { if (!state?.unlocked) setPicker(null) }, [state?.unlocked])
+
   if (!state) return null
   const open = () => setSettings(true)
   return (
     <>
+      <div className="titlebar"><KeyRound size={14} /><span>IrisPass{state.unlocked ? ` — ${state.unlocked}` : ''}</span></div>
       {state.unlocked && opening === null
         ? <Vault key={state.unlocked} version={version} sync={state.sync} vaults={state.vaults} onOpen={go} onAdd={() => setOpening('')} onSettings={open} />
         : <LockScreen key={opening ?? ''} state={state} refresh={async () => { await refresh(); setOpening(null) }} onSettings={open}

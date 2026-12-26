@@ -16,9 +16,9 @@ export type EntryAction =
 export type MenuCommand = 'edit' | 'new' | 'refresh' | 'removed' | 'error' | 'qr' | 'picker' | 'cleared'
 export interface Tree { vault: string; defaultUser: string; groups: GroupInfo[]; entries: EntryInfo[] }
 export interface Totp { code: string; remaining: number }
-export interface Settings { idleMinutes: number; clipboardSeconds: number; closeToTray: boolean; openAtLogin: boolean; hideFromCapture: boolean; lockOnMinimize: boolean; autotypeShortcut: string; autotypeConfirm: boolean; typingDelay: number; authMode: 'gh' | 'token'; repo: string | null }
+export interface Settings { idleMinutes: number; clipboardSeconds: number; closeToTray: boolean; openAtLogin: boolean; hideFromCapture: boolean; checkUpdates: boolean; lockOnMinimize: boolean; autotypeShortcut: string; autotypeConfirm: boolean; typingDelay: number; authMode: 'gh' | 'token'; repo: string | null }
 export interface SyncStatus { state: 'off' | 'idle' | 'syncing' | 'offline' | 'error'; message: string }
-export interface AppState { unlocked: string | null; lastVault: string | null; vaults: VaultInfo[]; sync: SyncStatus; settings: Settings }
+export interface AppState { unlocked: string | null; lastVault: string | null; removed: string[]; version: string; vaults: VaultInfo[]; sync: SyncStatus; settings: Settings }
 export interface GenOptions { length: number; upper: boolean; lower: boolean; digits: boolean; symbols: boolean; excludeSimilar: boolean; symbolSet: string }
 
 export interface PhraseOptions { words: number; separator: string; capitalize: boolean; number: boolean }
@@ -28,6 +28,11 @@ export interface Api {
   create(name: string, password: string, withKeyFile: boolean, cloud: boolean): Promise<string | null>
   select(name: string): Promise<void>
   setCloud(name: string, enabled: boolean): Promise<void>
+  removeVault(name: string): Promise<void>
+  checkUpdates(): Promise<string>
+  setCheckUpdates(enabled: boolean): Promise<void>
+  restoreVault(name: string): Promise<void>
+  vaultMenu(name: string): Promise<void>
   importVault(): Promise<void>
   pickKeyFile(): Promise<string | null>
   unlock(name: string, password: string, keyFile: string | null): Promise<void>
@@ -82,6 +87,6 @@ export const API_METHODS = [
   'syncNow', 'setTimers', 'installExtensionBridge', 'setStartup', 'changePassword', 'addAttachment',
   'saveAttachment', 'removeAttachment', 'entryMenu', 'entryAction',
   'groupMenu', 'history', 'restoreHistory', 'health', 'importCsv', 'exportCsv',
-  'passphrase', 'pickDatabase', 'mergeFile', 'totpQr', 'select', 'setCloud', 'setHideFromCapture', 'setLockOnMinimize', 'setTyping', 'pickType',
+  'passphrase', 'pickDatabase', 'mergeFile', 'totpQr', 'select', 'setCloud', 'removeVault', 'checkUpdates', 'setCheckUpdates', 'restoreVault', 'vaultMenu', 'setHideFromCapture', 'setLockOnMinimize', 'setTyping', 'pickType',
   'genOptions', 'moveEntries', 'selectionMenu', 'vaultSettings', 'saveVaultSettings', 'changeKeyFile'
 ] as const satisfies readonly (keyof Api)[]

@@ -9,7 +9,7 @@ export class GitHubError extends Error {
   constructor(message: string, readonly status: number) { super(message) }
 }
 
-async function token(): Promise<string> {
+export async function token(): Promise<string> {
   if (config().authMode === 'gh') {
     try {
       const { stdout } = await run('gh', ['auth', 'token'], { windowsHide: true })

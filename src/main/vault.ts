@@ -493,3 +493,20 @@ export async function verifyPassword(db: kdbxweb.Kdbx, password: string): Promis
   const hex = (value: kdbxweb.ProtectedValue | undefined): string => (value ? Buffer.from(value.getBinary()).toString('hex') : '')
   if (hex(given.passwordHash) !== hex(db.credentials.passwordHash)) throw new Error('Senha atual incorreta')
 }
+
+/** O arquivo vai para a Lixeira do Windows; o arquivo-chave nunca é tocado. */
+export async function removeVault(name: string, keptOnGitHub: boolean, trash: (path: string) => Promise<void>): Promise<void> {
+  await exclusive(async () => {
+    const path = vaultPath(assertName(name))
+    for (const file of [path, `${path}.bak`]) if (existsSync(file)) await trash(file)
+    lock(name)
+    const cfg = config()
+    // Se a cópia do GitHub ficou, marca como removido para a sincronização não trazer de volta.
+    if (keptOnGitHub) cfg.vaults[name] = { sha: null, dirty: false, editState: null, localOnly: true, removed: true }
+    else delete cfg.vaults[name]
+    delete cfg.keyFiles[name]
+    if (cfg.lastVault === name) cfg.lastVault = null
+    persist()
+  })
+  changeListeners.forEach((l) => l())
+}

@@ -4,6 +4,8 @@ import { EntryEditor } from './EntryEditor'
 import { useAction } from './ui'
 import { Report } from './Report'
 import { QrCode } from './QrCode'
+import { Avatar } from './Avatar'
+import { Cloud, Folder, FolderPlus, HardDrive, KeyRound, Lock, LockOpen, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Settings as SettingsIcon, ShieldCheck, ShieldOff, Trash2, X } from 'lucide-react'
 import { expiring, matches, SOON } from './search'
 import { emojiFor } from '../../shared/icons'
 
@@ -138,82 +140,106 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
     await reload()
   })
 
+  const locked = vaults.filter((x) => x.open).length
   return (
     <div className="shell">
       <aside>
+        <div className="section">
+          <span>Cofres</span>
+          <button className="icon" title="Novo ou importar" onClick={onAdd}><Plus size={15} /></button>
+        </div>
         <div className="vaults">
           {vaults.map((v, i) => (
-            <button key={v.name} className={v.name === tree.vault ? 'item vault active' : 'item vault'} onClick={() => onOpen(v.name)}
-              title={`${v.open ? 'Aberto' : 'Bloqueado'} · Ctrl+${i + 1}`}>
-              <span><i className={v.open ? 'dot open' : 'dot'} />{v.name}</span>
-              <small>{v.cloud ? (v.pending ? 'pendente' : 'GitHub') : 'só neste PC'}</small>
-            </button>
+            <div key={v.name} className={v.name === tree.vault ? 'nav active' : 'nav'} onContextMenu={(event) => { event.preventDefault(); void run(() => window.api.vaultMenu(v.name)) }}>
+              <button className="nav-main" onClick={() => onOpen(v.name)} title={`${v.open ? 'Aberto' : 'Bloqueado'} · Ctrl+${i + 1}`}>
+                {v.open ? <LockOpen size={15} className="ok" /> : <Lock size={15} />}
+                <span>{v.name}</span>
+                {v.cloud ? <Cloud size={13} className={v.pending ? 'pending' : 'faint'} /> : <HardDrive size={13} className="faint" />}
+              </button>
+              <button className="icon more" title="Opções do cofre" onClick={() => void run(() => window.api.vaultMenu(v.name))}><MoreHorizontal size={15} /></button>
+            </div>
           ))}
-          <button className="ghost small" onClick={onAdd}>+ Novo ou importar</button>
         </div>
-        <nav>
-          {tree.groups.map((g) => (
-            <button key={g.id} className={g.id === group.id && !term ? 'item active' : 'item'} style={{ paddingLeft: 12 + g.depth * 14 }}
-              onContextMenu={(event) => { event.preventDefault(); setGroupId(g.id); void run(() => window.api.groupMenu(g.id)) }}
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault()
-                const data = event.dataTransfer.getData('application/x-irispass')
-                if (data) move(JSON.parse(data) as string[], g.id)
-              }}
-              onClick={() => { setGroupId(g.id); setQuery(''); setSelected([]); setRemoving(false); setGroupName(null) }}>
-              <span>{g.icon !== 48 && emojiFor(g.icon)} {g.depth === 0 ? 'Raiz' : g.name}</span>
-            </button>
-          ))}
-        </nav>
-        {groupName ? (
-          <form className="group-form" onSubmit={(e) => { e.preventDefault(); submitGroup() }}>
+
+        <div className="section">
+          <span>Grupos</span>
+          <button className="icon" title="Novo grupo" onClick={() => setGroupName({ mode: 'add', value: '' })}><FolderPlus size={15} /></button>
+          {group.depth > 0 && <button className="icon" title="Renomear grupo" onClick={() => setGroupName({ mode: 'rename', value: group.name })}><Pencil size={14} /></button>}
+          {group.depth > 0 && (
+            <button className={removing ? 'icon danger confirm' : 'icon'} title="Excluir grupo" onClick={() => {
+              if (!removing) return setRemoving(true)
+              void run(async () => { await window.api.deleteGroup(group.id); setRemoving(false); await reload() })
+            }}>{removing ? 'Excluir?' : <Trash2 size={14} />}</button>
+          )}
+        </div>
+        {groupName && (
+          <form className="group-form" onSubmit={(e) => { e.preventDefault(); submitGroup() }}
+            onKeyDown={(e) => { if (e.key === 'Escape') setGroupName(null) }}>
             <input value={groupName.value} onChange={(e) => setGroupName({ ...groupName, value: e.target.value })} placeholder="Nome do grupo" autoFocus required />
             <button className="primary">OK</button>
-            <button type="button" className="ghost" onClick={() => setGroupName(null)}>Cancelar</button>
           </form>
-        ) : (
-          <div className="row">
-            <button className="ghost" onClick={() => setGroupName({ mode: 'add', value: '' })}>Novo grupo</button>
-            {group.depth > 0 && <button className="ghost" onClick={() => setGroupName({ mode: 'rename', value: group.name })}>Renomear</button>}
-            {group.depth > 0 && (
-              <button className="ghost danger" onClick={() => {
-                if (!removing) return setRemoving(true)
-                void run(async () => { await window.api.deleteGroup(group.id); setRemoving(false); await reload() })
-              }}>{removing ? 'Confirmar exclusão' : 'Excluir'}</button>
-            )}
-          </div>
         )}
+        <nav>
+          {tree.groups.map((g) => (
+            <div key={g.id} className={g.id === group.id && !term ? 'nav active' : 'nav'}>
+              <button className="nav-main" style={{ paddingLeft: 10 + g.depth * 14 }}
+                onContextMenu={(event) => { event.preventDefault(); setGroupId(g.id); void run(() => window.api.groupMenu(g.id)) }}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault()
+                  const data = event.dataTransfer.getData('application/x-irispass')
+                  if (data) move(JSON.parse(data) as string[], g.id)
+                }}
+                onClick={() => { setGroupId(g.id); setQuery(''); setSelected([]); setRemoving(false); setGroupName(null) }}>
+                {g.depth === 0 ? <KeyRound size={15} /> : g.recycle ? <Trash2 size={15} />
+                  : g.icon !== 48 && emojiFor(g.icon) ? <i className="emoji">{emojiFor(g.icon)}</i> : <Folder size={15} />}
+                <span>{g.depth === 0 ? 'Raiz' : g.name}</span>
+                <small>{tree.entries.filter((e) => e.groupId === g.id).length || ''}</small>
+              </button>
+            </div>
+          ))}
+        </nav>
+
         <footer>
-          <button className={`ghost small sync-${sync.state}`} title="Sincronizar agora" onClick={() => void run(() => window.api.syncNow())}>{sync.message}</button>
-          <div className="row">
-            <button className="ghost" onClick={() => setReport(true)}>Relatório</button>
-            <button className="ghost" onClick={onSettings}>Configurações</button>
-            <button className="ghost" onClick={() => void run(() => window.api.lock(tree.vault))} title="Ctrl+L">Bloquear</button>
-            {vaults.filter((v) => v.open).length > 1 && <button className="ghost" onClick={() => void run(() => window.api.lock(null))} title="Ctrl+Shift+L">Bloquear todos</button>}
+          <button className={`sync sync-${sync.state}`} title="Sincronizar agora" onClick={() => void run(() => window.api.syncNow())}>
+            <RefreshCw size={13} className={sync.state === 'syncing' ? 'spin' : ''} /><span>{sync.message}</span>
+          </button>
+          <div className="toolbar">
+            <button className="icon" title="Relatório de senhas" onClick={() => setReport(true)}><ShieldCheck size={17} /></button>
+            <button className="icon" title="Configurações" onClick={onSettings}><SettingsIcon size={17} /></button>
+            <span className="grow" />
+            {locked > 1 && <button className="icon" title="Bloquear todos (Ctrl+Shift+L)" onClick={() => void run(() => window.api.lock(null))}><ShieldOff size={17} /></button>}
+            <button className="icon" title="Bloquear (Ctrl+L)" onClick={() => void run(() => window.api.lock(tree.vault))}><Lock size={17} /></button>
           </div>
         </footer>
       </aside>
 
       <section className="list">
         <header>
-          <input ref={search} type="search" placeholder="Buscar (Ctrl+F) · tag: url: user:" value={query} onChange={(e) => { setQuery(e.target.value); setSelected([]) }} />
-          <button className="primary" onClick={create}>Nova</button>
+          <div className="search">
+            <Search size={15} />
+            <input ref={search} type="search" placeholder="Buscar (Ctrl+F)" title="Filtros: tag: url: user: titulo: is:expirada is:vencendo"
+              value={query} onChange={(e) => { setQuery(e.target.value); setSelected([]) }} />
+          </div>
+          <button className="primary square" title="Nova entrada (Ctrl+N)" onClick={create}><Plus size={17} /></button>
         </header>
-        {error && <p className="error" role="alert">{error}</p>}
+        <div className="list-title">
+          <strong>{term ? 'Resultados' : group.depth === 0 ? 'Raiz' : group.name}</strong>
+          <span>{selected.length > 1 ? `${selected.length} selecionadas` : visible.length}</span>
+        </div>
+        {error && <p className="error note" role="alert">{error}</p>}
         {soon > 0 && !dismissed && (
           <div className="warn">
-            <button className="ghost" onClick={() => setQuery('is:vencendo')}>{soon} expirada(s) ou vencendo em {SOON / 86400000} dias</button>
-            <button className="ghost" aria-label="Dispensar aviso" onClick={() => setDismissed(true)}>✕</button>
+            <button onClick={() => setQuery('is:vencendo')}>{soon} expirada(s) ou vencendo em {SOON / 86400000} dias</button>
+            <button className="icon" aria-label="Dispensar aviso" onClick={() => setDismissed(true)}><X size={14} /></button>
           </div>
         )}
-        {selected.length > 1 && <p className="muted small note">{selected.length} selecionadas · botão direito ou arraste para um grupo</p>}
         {note && <p className="muted small note" role="status">{note}</p>}
         <ul>
           {visible.map((e) => (
             <li key={e.id}>
               <button draggable
-                className={`item entry${draft?.id === e.id || selected.includes(e.id) ? ' active' : ''}${e.expired ? ' expired' : ''}`}
+                className={`entry${draft?.id === e.id || selected.includes(e.id) ? ' active' : ''}${e.expired ? ' expired' : ''}`}
                 style={e.color ? { boxShadow: `inset 3px 0 0 ${e.color}` } : undefined}
                 onClick={(event) => click(event, e.id)}
                 onDoubleClick={() => void run(async () => { await window.api.entryAction(e.id, 'copy:password'); setNote('Senha copiada') })}
@@ -225,11 +251,10 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
                   select(e.id)
                   void run(() => window.api.entryMenu(e.id))
                 }}>
-                {e.icon ? <img src={e.icon} alt="" />
-                  : <b aria-hidden="true">{(e.iconId && emojiFor(e.iconId)) || (e.title || '?')[0]!.toUpperCase()}</b>}
-                <span>{e.title || '(sem título)'}{e.expired && <em> · expirada</em>}</span>
-                <small>{e.username || e.url}</small>
-                {e.tags.length > 0 && <small className="tags">{e.tags.join(', ')}</small>}
+                <Avatar title={e.title} image={e.icon} icon={e.iconId} />
+                <span>{e.title || '(sem título)'}{e.expired && <em>expirada</em>}</span>
+                <small>{e.username || e.url || '—'}</small>
+                {e.tags.length > 0 && <div className="tags">{e.tags.map((t) => <i key={t}>{t}</i>)}</div>}
               </button>
             </li>
           ))}
@@ -240,11 +265,18 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
       <section className="detail">
         {draft
           ? <EntryEditor key={`${draft.id ?? 'new'}-${revision}`} initial={draft} groups={tree.groups}
+              image={tree.entries.find((e) => e.id === draft.id)?.icon ?? null}
               onQr={() => setQr(draft.id!)}
               onRestored={() => open(draft.id!)}
               onSaved={async (id) => { await reload(); setDraft(await window.api.entry(id)) }}
               onDeleted={async () => { setDraft(null); await reload() }} />
-          : <p className="muted empty">Selecione uma entrada ou crie uma nova.</p>}
+          : (
+            <div className="blank">
+              <KeyRound size={42} strokeWidth={1.3} />
+              <p>Selecione uma entrada ou crie uma nova.</p>
+              <button className="primary" onClick={create}><Plus size={16} /> Nova entrada</button>
+            </div>
+          )}
       </section>
       {qr && <QrCode id={qr} onClose={() => setQr(null)} />}
       {report && <Report onClose={() => setReport(false)} onOpen={(id) => { setReport(false); void run(() => open(id)) }} />}

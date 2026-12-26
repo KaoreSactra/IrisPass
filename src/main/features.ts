@@ -211,15 +211,6 @@ export const tagEntries = (ids: string[], tag: string): Promise<void> =>
     }
   })
 
-export const setGroupIcon = (id: string, icon: number): Promise<void> =>
-  mutate((current) => {
-    const group = current.getGroup(new kdbxweb.KdbxUuid(id))
-    if (!group) throw new Error('Grupo não encontrado')
-    group.icon = icon
-    group.customIcon = undefined
-    group.times.update()
-  })
-
 export function vaultSettings(): VaultSettings {
   const { meta } = db()
   return {

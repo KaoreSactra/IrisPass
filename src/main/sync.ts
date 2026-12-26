@@ -18,6 +18,8 @@ function set(state: SyncStatus['state'], message: string): void {
 
 async function pull(repo: string, name: string, sha: string): Promise<void> {
   const data = await download(repo, sha)
+  // Só substitui a cópia local por algo que tenha a assinatura de um .kdbx.
+  if (data.subarray(0, 8).toString('hex') !== '03d9a29a67fb4bb5') throw new Error(`"${name}" no GitHub não é um cofre válido`)
   writeAtomic(vaultPath(name), data, true)
   Object.assign(vaultState(name), { sha, dirty: false, editState: null })
   await reloadFrom(name, toBuffer(data))
@@ -71,6 +73,14 @@ async function syncVault(repo: string, name: string, remoteSha: string | undefin
   return null
 }
 
+function isValidName(name: string): boolean {
+  try {
+    return assertName(name) === name
+  } catch {
+    return false
+  }
+}
+
 export function syncNow(): Promise<void> {
   return exclusive(async () => {
     const repo = config().repo
@@ -82,7 +92,7 @@ export function syncNow(): Promise<void> {
       const names = new Set([...localVaults(), ...remote.keys()])
       const warnings: string[] = []
       for (const name of names) {
-        if (assertName(name) !== name) continue
+        if (!isValidName(name)) continue
         const warning = await syncVault(repo, name, remote.get(name))
         if (warning) warnings.push(warning)
       }

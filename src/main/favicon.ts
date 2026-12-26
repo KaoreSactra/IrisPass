@@ -14,8 +14,21 @@ export function imageType(data: Uint8Array): string | null {
 async function get(url: string): Promise<Uint8Array | null> {
   try {
     const response = await net.fetch(url, { signal: AbortSignal.timeout(10000), credentials: 'omit' })
-    if (!response.ok) return null
-    return new Uint8Array(await response.arrayBuffer())
+    if (!response.ok || !response.body) return null
+    const reader = response.body.getReader()
+    const chunks: Uint8Array[] = []
+    let size = 0
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) return Buffer.concat(chunks)
+      size += value.length
+      // Um site não deve conseguir encher a memória do app.
+      if (size > 4 * LIMIT) {
+        await reader.cancel()
+        return null
+      }
+      chunks.push(value)
+    }
   } catch {
     return null
   }

@@ -4,7 +4,7 @@ import { join, dirname } from 'node:path'
 import type { KdbxEditState } from 'kdbxweb'
 import type { GenOptions, PhraseOptions } from '../shared/types'
 
-export interface VaultState { sha: string | null; dirty: boolean; editState: KdbxEditState | null; localOnly?: boolean }
+export interface VaultState { sha: string | null; dirty: boolean; editState: KdbxEditState | null; localOnly?: boolean; removed?: boolean }
 export interface Config {
   idleMinutes: number
   clipboardSeconds: number
@@ -23,6 +23,8 @@ export interface Config {
   lastVault: string | null
   keyFiles: Record<string, string>
   paired: string[]
+  pipe: string
+  checkUpdates: boolean
   vaults: Record<string, VaultState>
 }
 
@@ -44,7 +46,7 @@ export function config(): Config {
   if (cache) return cache
   const defaults: Config = { idleMinutes: 5, clipboardSeconds: 20, closeToTray: true, openAtLogin: false, hideFromCapture: true, lockOnMinimize: false, autotypeShortcut: 'Ctrl+Alt+A', autotypeConfirm: true, typingDelay: 10,
     generator: { length: 20, upper: true, lower: true, digits: true, symbols: true, excludeSimilar: true, symbolSet: '!@#$%&*()-_=+[]{};:,.?' },
-    phrase: { words: 6, separator: '-', capitalize: false, number: false }, authMode: 'gh', token: null, repo: null, lastVault: null, keyFiles: {}, paired: [], vaults: {} }
+    phrase: { words: 6, separator: '-', capitalize: false, number: false }, authMode: 'gh', token: null, repo: null, lastVault: null, keyFiles: {}, paired: [], pipe: '', checkUpdates: true, vaults: {} }
   cache = existsSync(file()) ? { ...defaults, ...(JSON.parse(readFileSync(file(), 'utf8')) as Partial<Config>) } : defaults
   return cache
 }

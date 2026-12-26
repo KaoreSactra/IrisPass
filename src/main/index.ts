@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, powerMonitor, shell, Tray } from 'electron'
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, powerMonitor, session, shell, Tray } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import * as vault from './vault'
@@ -6,14 +6,16 @@ import * as features from './features'
 import { generate, passphrase, totpQr } from './generator'
 import { pick, registerShortcut, setupTyping, typeFromApp, typing } from './typing'
 import { DEFAULT_SEQUENCE } from './sequence'
-import { ICONS } from '../shared/icons'
 import { siteOf } from './features'
 import { kdbxweb } from './kdbx'
+import { copySecret } from './autotype'
+import { checkForUpdates } from './updater'
 import { totp } from './totp'
+import { vaultPath } from './store'
 import { config, persist, vaultState } from './store'
 import { connect } from './github'
 import { disconnect, onSync, setCloud, syncNow, syncStatus } from './sync'
-import { installBridge, startBridge } from './bridge'
+import { installBridge, refreshBridge, startBridge } from './bridge'
 import { fetchFavicon } from './favicon'
 import { API_METHODS, type Api, type EntryAction, type MenuCommand } from '../shared/types'
 
@@ -61,7 +63,12 @@ async function clearClipboard(): Promise<void> {
 
 async function copyText(value: string): Promise<void> {
   await clearClipboard()
-  await clipboard.writeText(value)
+  if (!value) return
+  try {
+    await copySecret(value)
+  } catch {
+    await clipboard.writeText(value)
+  }
   copied = value
   clipboardTimer = setTimeout(() => void clearClipboard(), config().clipboardSeconds * 1000)
 }
@@ -217,7 +224,6 @@ function groupMenu(id: string): void {
       item('Clonar grupo', () => vault.cloneGroup(id)),
       { type: 'separator' as const }
     ]),
-    { label: 'Ícone', submenu: ICONS.map(([icon, emoji, name]) => item(`${emoji}  ${name}`, () => features.setGroupIcon(id, icon))) },
     item('Ordenar subgrupos de A a Z', () => vault.sortGroups(id, 1)),
     item('Ordenar subgrupos de Z a A', () => vault.sortGroups(id, -1)),
     { type: 'separator' },
@@ -233,6 +239,33 @@ function lockNow(): void {
   vault.lock()
   void clearClipboard()
   changed()
+}
+
+async function removeVault(name: string): Promise<void> {
+  const state = vaultState(name)
+  const onGitHub = !!config().repo && !!state.sha
+  const buttons = ['Cancelar', 'Remover deste PC', ...(onGitHub ? ['Remover do PC e do GitHub'] : [])]
+  const details = [`O arquivo vai para a Lixeira do Windows (${vaultPath(name)}).`]
+  if (onGitHub && state.dirty && !state.localOnly) details.push('ATENÇÃO: há alterações que ainda não foram enviadas ao GitHub.')
+  if (onGitHub) details.push('Mesmo removido do GitHub, as versões antigas continuam no histórico do repositório, e outros PCs podem enviá-lo de novo.')
+  const { response } = await dialog.showMessageBox(window!, {
+    type: 'warning', buttons, defaultId: 0, cancelId: 0, message: `Remover o cofre "${name}"?`, detail: details.join('\n\n')
+  })
+  if (response === 0) return
+  // Apaga no GitHub primeiro: se falhar, nada é removido daqui.
+  if (response === 2) await setCloud(name, false, true)
+  await vault.removeVault(name, onGitHub && response === 1, (path) => shell.trashItem(path))
+  void clearClipboard()
+  changed()
+}
+
+function vaultMenu(name: string): void {
+  const fail = (error: Error): void => { void dialog.showMessageBox(window!, { type: 'warning', message: error.message }) }
+  Menu.buildFromTemplate([
+    { label: 'Bloquear', enabled: !!vault.dbOf(name), click: () => { vault.lock(name); void clearClipboard(); changed() } },
+    { type: 'separator' },
+    { label: 'Remover cofre…', click: () => { removeVault(name).catch(fail) } }
+  ]).popup({ window: window! })
 }
 
 function selectionMenu(ids: string[]): void {
@@ -269,7 +302,9 @@ const api: Api = {
     const cfg = config()
     return {
       unlocked: vault.unlockedName(),
+      version: app.getVersion(),
       lastVault: cfg.lastVault,
+      removed: Object.keys(cfg.vaults).filter((name) => cfg.vaults[name]!.removed).sort(),
       vaults: vault.localVaults().map((name) => {
         const state = vaultState(name)
         const cloud = !state.localOnly
@@ -279,7 +314,7 @@ const api: Api = {
         }
       }),
       sync: syncStatus(),
-      settings: { idleMinutes: cfg.idleMinutes, clipboardSeconds: cfg.clipboardSeconds, closeToTray: cfg.closeToTray, openAtLogin: cfg.openAtLogin, hideFromCapture: cfg.hideFromCapture, lockOnMinimize: cfg.lockOnMinimize, autotypeShortcut: cfg.autotypeShortcut, autotypeConfirm: cfg.autotypeConfirm, typingDelay: cfg.typingDelay, authMode: cfg.authMode, repo: cfg.repo }
+      settings: { idleMinutes: cfg.idleMinutes, clipboardSeconds: cfg.clipboardSeconds, closeToTray: cfg.closeToTray, openAtLogin: cfg.openAtLogin, hideFromCapture: cfg.hideFromCapture, checkUpdates: cfg.checkUpdates, lockOnMinimize: cfg.lockOnMinimize, autotypeShortcut: cfg.autotypeShortcut, autotypeConfirm: cfg.autotypeConfirm, typingDelay: cfg.typingDelay, authMode: cfg.authMode, repo: cfg.repo }
     }
   },
   async create(name, password, withKeyFile, cloud) {
@@ -346,6 +381,18 @@ const api: Api = {
     await setCloud(name, enabled, deleteRemote)
     thenSync(null)
   },
+  removeVault,
+  async restoreVault(name) {
+    delete config().vaults[name]
+    persist()
+    await syncNow()
+  },
+  async vaultMenu(name) { vaultMenu(name) },
+  async checkUpdates() { return checkForUpdates(() => { quitting = true }) },
+  async setCheckUpdates(enabled) {
+    config().checkUpdates = !!enabled
+    persist()
+  },
   async tree() { return vault.tree() },
   async entry(id) { return vault.entryData(id) },
   async saveEntry(data) { return thenSync(await vault.saveEntry(data)) },
@@ -375,6 +422,7 @@ const api: Api = {
     const accelerator = shortcut.trim()
     if (!registerShortcut(accelerator)) {
       registerShortcut(config().autotypeShortcut)
+    if (config().checkUpdates) void checkForUpdates(() => { quitting = true }).catch(() => undefined)
       throw new Error('Atalho inválido ou já usado por outro programa')
     }
     Object.assign(config(), { autotypeShortcut: accelerator, autotypeConfirm: !!confirm, typingDelay: Math.min(1000, Math.max(0, Math.floor(delay) || 0)) })
@@ -495,7 +543,8 @@ const api: Api = {
 
 function createWindow(): void {
   window = new BrowserWindow({
-    width: 1100, height: 720, minWidth: 860, minHeight: 560, backgroundColor: '#121316', title: 'IrisPass', show: false, icon: resource('tray.png'),
+    width: 1100, height: 720, minWidth: 860, minHeight: 560, backgroundColor: '#0e1014', titleBarStyle: 'hidden',
+    titleBarOverlay: { color: '#0e1014', symbolColor: '#c9ccd3', height: 38 }, title: 'IrisPass', show: false, icon: resource('tray.png'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'), contextIsolation: true, sandbox: true,
       devTools: !app.isPackaged, spellcheck: false
@@ -528,11 +577,18 @@ else {
   void app.whenReady().then(() => {
     // Sem a barra File/Edit/View/Window nem os atalhos de navegador (recarregar, zoom, inspetor).
     Menu.setApplicationMenu(null)
+    // A interface não usa câmera, microfone, notificações etc.
+    session.defaultSession.setPermissionRequestHandler((_contents, _permission, allow) => allow(false))
     for (const method of API_METHODS)
-      ipcMain.handle(method, (_event, ...args: unknown[]) => (api[method] as (...a: unknown[]) => Promise<unknown>)(...args))
+      ipcMain.handle(method, (event, ...args: unknown[]) => {
+        // Só a própria janela do app pode chamar.
+        if (!window || event.senderFrame !== window.webContents.mainFrame) throw new Error('Pedido recusado')
+        return (api[method] as (...a: unknown[]) => Promise<unknown>)(...args)
+      })
     onSync(changed)
     vault.onVaultChange(changed)
     startBridge()
+    void refreshBridge().catch((error: Error) => console.error(error.message))
     createWindow()
     createTray()
     setupTyping({

@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { useCallback, useState, type ReactNode } from 'react'
 
 export const errorText = (error: unknown): string =>
@@ -23,13 +24,13 @@ export function useAction(): { busy: boolean; error: string; run: (task: () => P
   return { busy, error, run }
 }
 
-export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+export function Modal({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-label={title} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
+      <div className={wide ? 'modal wide' : 'modal'} role="dialog" aria-modal="true" aria-label={title} onKeyDown={(e) => e.key === 'Escape' && onClose()}>
         <header>
           <h2>{title}</h2>
-          <button className="ghost" onClick={onClose} autoFocus>Fechar</button>
+          <button className="icon" onClick={onClose} autoFocus aria-label="Fechar" title="Fechar"><X size={17} /></button>
         </header>
         {children}
       </div>

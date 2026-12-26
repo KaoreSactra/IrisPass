@@ -8,6 +8,17 @@ export const escapeKeys = (text: string): string => text.replace(/[+^%~(){}[\]]/
 const SCRIPT = `
 $ErrorActionPreference = 'Stop'
 $req = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String([Console]::In.ReadToEnd())) | ConvertFrom-Json
+if ($req.mode -eq 'copy') {
+  Add-Type -AssemblyName System.Windows.Forms
+  $data = New-Object System.Windows.Forms.DataObject
+  $data.SetData([System.Windows.Forms.DataFormats]::UnicodeText, [string]$req.text)
+  # Marcas do Windows: não guardar no histórico (Win+V) nem enviar à área de transferência na nuvem.
+  foreach ($format in 'ExcludeClipboardContentFromMonitorProcessing', 'CanIncludeInClipboardHistory', 'CanUploadToCloudClipboard') {
+    $data.SetData($format, (New-Object System.IO.MemoryStream(,[byte[]](0, 0, 0, 0))))
+  }
+  [System.Windows.Forms.Clipboard]::SetDataObject($data, $true)
+  exit 0
+}
 Add-Type -Namespace IrisPass -Name Win -MemberDefinition '
 [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
@@ -52,6 +63,10 @@ function run(request: object): Promise<string> {
     })
     child.stdin.end(Buffer.from(JSON.stringify(request), 'utf8').toString('base64'))
   })
+}
+
+export async function copySecret(text: string): Promise<void> {
+  await run({ mode: 'copy', text })
 }
 
 export interface Target { hwnd: string; title: string }

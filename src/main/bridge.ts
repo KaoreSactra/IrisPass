@@ -1,9 +1,8 @@
 import { app, dialog, BrowserWindow } from 'electron'
 import { createServer, type Socket } from 'node:net'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { execFile } from 'node:child_process'
-import { copyFileSync } from 'node:fs'
-import { userInfo } from 'node:os'
+import { copyFileSync, existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
 
@@ -18,7 +17,21 @@ import type { EntryInfo } from '../shared/types'
 const HOST = 'com.irispass.host'
 const FIREFOX_ID = 'irispass@local'
 export const CHROME_ID = 'fdhhckhdicfboldcdkbnhjnenfdkigih'
-const PIPE = `\\\\.\\pipe\\irispass-${userInfo().username}`
+/** Nome aleatório: outro usuário do PC não consegue criar o canal antes e se passar pelo app. */
+function pipeName(): string {
+  if (!config().pipe) {
+    config().pipe = randomBytes(24).toString('hex')
+    persist()
+  }
+  return `\\\\.\\pipe\\irispass-${config().pipe}`
+}
+
+const nativeDir = (): string => join(app.getPath('userData'), 'native')
+
+/** Reescreve a integração já instalada: o caminho do app muda ao instalar ou atualizar. */
+export async function refreshBridge(): Promise<void> {
+  if (app.isPackaged && existsSync(join(nativeDir(), 'host.js'))) await installBridge()
+}
 
 interface Request { id: string; type: string; token?: string; url?: string; entryId?: string; username?: string; password?: string }
 
@@ -152,16 +165,17 @@ function serve(socket: Socket): void {
 export function startBridge(): void {
   const server = createServer(serve)
   server.on('error', (error) => console.error('Ponte com a extensão indisponível:', error.message))
-  server.listen(PIPE)
+  server.listen(pipeName())
 }
 
 /** Registra o host de mensagens nativas no Firefox, Chrome e Edge do usuário atual. */
 export async function installBridge(): Promise<string> {
-  const dir = join(app.getPath('userData'), 'native')
+  const dir = nativeDir()
   const script = join(dir, 'host.js')
   const source = app.isPackaged ? join(process.resourcesPath, 'host.js') : join(app.getAppPath(), 'resources', 'host.js')
   writeAtomic(script, '')
   copyFileSync(source, script)
+  writeAtomic(join(dir, 'pipe.txt'), pipeName())
   const launcher = join(dir, 'host.bat')
   writeAtomic(launcher, `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${process.execPath}" "${script}" %*\r\n`)
   const base = { name: HOST, description: 'IrisPass', path: launcher, type: 'stdio' }
