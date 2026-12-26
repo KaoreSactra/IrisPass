@@ -201,7 +201,7 @@ export function EntryEditor({ initial, groups, onSaved, onDeleted, onRestored, o
         </label>
         <label>Cor
           <span className="field">
-            <input type="color" value={data.color || '#7c8cff'} onChange={(e) => set('color', e.target.value)} />
+            <input type="color" value={data.color || '#b79ad9'} onChange={(e) => set('color', e.target.value)} />
             {data.color && <button type="button" onClick={() => set('color', '')}>Sem cor</button>}
           </span>
         </label>

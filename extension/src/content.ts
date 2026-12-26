@@ -5,9 +5,9 @@ const STYLE = `
 * { box-sizing: border-box; font: 13px 'Segoe UI', system-ui, sans-serif; color: #e6e7ea; }
 .box { position: fixed; background: #181a1f; border: 1px solid #2c3038; border-radius: 10px; padding: 6px; min-width: 240px; max-width: 320px; box-shadow: 0 8px 24px rgb(0 0 0 / .45); }
 button { background: #20232a; border: 1px solid #2c3038; border-radius: 7px; padding: 6px 10px; cursor: pointer; }
-button:hover, button:focus-visible { border-color: #6c8cff; }
+button:hover, button:focus-visible { border-color: #b79ad9; }
 .item { display: block; width: 100%; text-align: left; margin-top: 4px; }
-.key { position: fixed; padding: 2px 6px; background: #6c8cff; border: 0; color: #0b0d14; font-weight: 700; font-size: 11px; }
+.key { position: fixed; padding: 2px 6px; background: #b79ad9; border: 0; color: #100e26; font-weight: 700; font-size: 11px; }
 p { margin: 4px 6px 8px; }
 small { color: #959ba7; display: block; }
 `
