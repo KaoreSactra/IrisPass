@@ -1,0 +1,162 @@
+/* Temas: os estilos da pincelada aplicados sobre o mesmo layout. O padrão fica em styles.css. */
+@import '@fontsource-variable/archivo/wdth-italic.css';
+@import '@fontsource/space-mono/400.css';
+@import '@fontsource/space-mono/700.css';
+@import '@fontsource/fraunces/400-italic.css';
+@import '@fontsource/figtree/400.css';
+@import '@fontsource/figtree/600.css';
+@import '@fontsource/marcellus/400.css';
+@import '@fontsource/nunito-sans/400.css';
+@import '@fontsource/nunito-sans/700.css';
+@import '@fontsource/rajdhani/500.css';
+@import '@fontsource/rajdhani/700.css';
+@import '@fontsource/share-tech-mono/400.css';
+
+/* A arte fica atrás do conteúdo; só a lua do bloqueio e a varredura passam por cima, sem receber cliques. */
+.backdrop { position: fixed; pointer-events: none; z-index: 0; }
+.shell, .lock, .titlebar { position: relative; z-index: 1; }
+
+/* ---------- A. Retrô tátil ---------- */
+:root[data-theme=retro] {
+  color-scheme: light; font-family: 'Space Mono', ui-monospace, monospace; font-size: 13px;
+  --bg: #e9e6df; --side: #d6d2c8; --surface: #f4f2ec; --raised: #dcd8ce; --hover: #cfcabf;
+  --line: #a8a397; --line-strong: #171716;
+  --text: #171716; --muted: #45443f; --faint: #66645d;
+  --accent: #d9f90b; --accent-text: #171716; --accent-soft: rgb(217 249 11 / .55); --accent-line: #171716; --on-accent: #171716;
+  --danger: #b3261e; --ok: #1f6b3a; --warn: #7a4d00;
+  --radius: 4px; --titlebar-bg: #171716; --titlebar-fg: #e9e6df; --savebar: rgb(233 230 223 / .96);
+}
+:root[data-theme=retro] :is(h1, h2, .hero input.title, .list-title strong) {
+  font-family: 'Archivo Variable', 'Arial Narrow', sans-serif !important; font-stretch: 68%; font-style: italic; font-weight: 900; text-transform: uppercase; letter-spacing: 0;
+}
+:root[data-theme=retro] .brand h1 { font-size: 40px; line-height: .9; background: var(--accent); padding: 4px 14px; rotate: -2deg; }
+:root[data-theme=retro] .hero input.title { font-size: 30px; }
+:root[data-theme=retro] .list-title strong { font-size: 17px; color: var(--text); }
+/* Aba de seção: pastilha lima colada na borda. */
+:root[data-theme=retro] .section span { align-self: center; flex: 0 0 auto; margin-right: auto; margin-left: -10px; padding: 2px 12px 2px 10px; background: var(--accent); color: var(--on-accent); }
+:root[data-theme=retro] button:not(.icon, .link, .nav-main, .entry, .tab) { border: 2px solid var(--line-strong); box-shadow: 2px 2px 0 var(--line-strong); }
+:root[data-theme=retro] button:not(.icon, .link, .nav-main, .entry, .tab):active { translate: 2px 2px; box-shadow: none; }
+:root[data-theme=retro] :is(.panel, .modal, .card) { border: 2px solid var(--line-strong); box-shadow: 5px 5px 0 var(--line-strong); }
+/* Corte diagonal entre o claro e o preto. */
+:root[data-theme=retro] .lock { background: linear-gradient(160deg, var(--bg) 58%, #171716 58.2%); }
+
+/* ---------- B. Cósmico em tinta ---------- */
+:root[data-theme=cosmico] {
+  --bg: #08080b; --side: #0c0c10; --surface: #111116; --raised: #18181f; --hover: #22222b;
+  --line: #23232b; --line-strong: #34343e;
+  --text: #f2ede4; --muted: #a8a196; --faint: #8d877d;
+  --accent: #ff6a2b; --accent-text: #ffb547; --accent-soft: rgb(255 106 43 / .13); --accent-line: rgb(255 106 43 / .45); --on-accent: #140600;
+  --danger: #ff4d5e; --ok: #4ade9a; --warn: #ffb547;
+  --radius: 12px; --savebar: rgb(8 8 11 / .94);
+}
+/* Papel escuro com granulação. */
+:root[data-theme=cosmico] body {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 .95 0 0 0 0 .9 0 0 0 0 .81 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+:root[data-theme=cosmico] .astro { right: -140px; top: 90px; width: 440px; height: 440px; }
+:root[data-theme=cosmico] :is(h1, h2, .hero input.title) { color: #f3e6cf; font-weight: 750; letter-spacing: -.02em; }
+:root[data-theme=cosmico] :is(.section span, .list-title strong) { display: inline-flex; align-items: center; gap: 8px; color: var(--accent-text); letter-spacing: .14em; text-transform: uppercase; font-size: 11px; }
+:root[data-theme=cosmico] :is(.section span, .list-title strong)::before { content: ''; width: 18px; height: 2px; background: currentColor; }
+/* Pincelada laranja sobre a borda do cartão principal. */
+:root[data-theme=cosmico] .panel { position: relative; }
+:root[data-theme=cosmico] .panel::before {
+  content: ''; position: absolute; left: 24px; top: -7px; width: 84px; height: 14px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 84 14'%3E%3Cpath d='M2 9C14 3 30 6 44 4s27-3 38 1c-9 1-16 3-27 4S30 8 20 11 5 12 2 9z' fill='%23ff6a2b'/%3E%3C/svg%3E") no-repeat;
+}
+
+/* ---------- C. Céu pintado ---------- */
+:root[data-theme=ceu] {
+  font-family: 'Figtree', system-ui, sans-serif;
+  --bg: rgb(5 30 62 / .55); --side: rgb(6 36 72 / .82); --surface: rgb(9 44 82 / .86); --raised: rgb(35 76 118 / .75); --hover: rgb(61 92 130 / .85);
+  --line: rgb(253 241 224 / .17); --line-strong: rgb(253 241 224 / .34);
+  --text: #fdf1e0; --muted: #cdd7e8; --faint: #a3b4cf;
+  --accent: #ffbd6e; --accent-text: #ffd17c; --accent-soft: rgb(255 189 110 / .2); --accent-line: rgb(255 189 110 / .55); --on-accent: #0a2a4f;
+  --danger: #ffa3a3; --ok: #8fe3bd; --warn: #ffd17c;
+  --radius: 16px; --titlebar-bg: #062a52; --savebar: rgb(6 36 72 / .96);
+}
+:root[data-theme=ceu] body { background: linear-gradient(#062a52, #3d5c82) fixed; }
+:root[data-theme=ceu] .sky { inset: 0; overflow: hidden; }
+:root[data-theme=ceu] .sky > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+:root[data-theme=ceu] .lock { background: none; }
+:root[data-theme=ceu] .list { background: var(--bg); }
+:root[data-theme=ceu] .detail { background: rgb(5 30 62 / .5); }
+:root[data-theme=ceu] :is(.panel, .card, .modal) { backdrop-filter: blur(10px); }
+:root[data-theme=ceu] select option { background: #0a3b6b; }
+:root[data-theme=ceu] :is(h1, h2, .hero input.title, .list-title strong) { font-family: 'Fraunces', Georgia, serif !important; font-style: italic; font-weight: 400; color: var(--text); }
+:root[data-theme=ceu] .brand h1 { font-size: 34px; }
+:root[data-theme=ceu] .list-title strong { font-size: 17px; }
+
+/* ---------- D. Luar violeta: noite na lateral, papel no conteúdo ---------- */
+:root[data-theme=luar] {
+  color-scheme: light; font-family: 'Nunito Sans', system-ui, sans-serif;
+  --bg: #fbf9fd; --side: #100e26; --surface: #ffffff; --raised: #efe8f7; --hover: #e6dcf2;
+  --line: #d9cfe8; --line-strong: #b79ad9;
+  --text: #211a3a; --muted: #5d5675; --faint: #7a7394;
+  --accent: #6a45a0; --accent-text: #6a45a0; --accent-soft: rgb(106 69 160 / .12); --accent-line: rgb(106 69 160 / .4); --on-accent: #ffffff;
+  --danger: #b4234a; --ok: #1f7a55; --warn: #8a6410;
+  --radius: 14px; --titlebar-bg: #100e26; --titlebar-fg: #bfb6d6; --savebar: rgb(251 249 253 / .95);
+}
+/* Lateral e tela de bloqueio são a noite: tokens próprios. */
+:root[data-theme=luar] :is(aside, .lock) {
+  color-scheme: dark; color: #f5f1fb; background: linear-gradient(#100e26, #1d2150 60%, #3d2466);
+  --bg: #17143a; --raised: rgb(255 255 255 / .08); --hover: rgb(255 255 255 / .13);
+  --line: rgb(230 220 242 / .16); --line-strong: rgb(230 220 242 / .34);
+  --text: #f5f1fb; --muted: #bfb6d6; --faint: #948cb4;
+  --accent: #b79ad9; --accent-text: #b79ad9; --accent-soft: rgb(183 154 217 / .2); --on-accent: #100e26;
+  --danger: #ff9bb4; --ok: #6fd3a6; --warn: #d9bb6e;
+}
+:root[data-theme=luar] .lock .panel { background: #fbf9fd; color: #211a3a; color-scheme: light;
+  --bg: #fff; --raised: #efe8f7; --hover: #e6dcf2; --line: #d9cfe8; --line-strong: #b79ad9; --text: #211a3a; --muted: #5d5675; --faint: #7a7394;
+  --accent: #6a45a0; --accent-text: #6a45a0; --accent-soft: rgb(106 69 160 / .12); --on-accent: #fff; --danger: #b4234a; --ok: #1f7a55; --warn: #8a6410; }
+:root[data-theme=luar] :is(h1, h2, .hero input.title, .list-title strong) { font-family: 'Marcellus', Georgia, serif !important; font-weight: 400; }
+:root[data-theme=luar] .brand h1 { font-size: 32px; }
+:root[data-theme=luar] .list-title strong { font-size: 17px; color: var(--text); }
+:root[data-theme=luar] .moon { right: -60px; top: 34px; width: 300px; height: 300px; z-index: 2; opacity: .9; }
+:root[data-theme=luar] body:has(.shell) .moon { display: none; }
+
+/* ---------- E. Cyberpunk HUD ---------- */
+:root[data-theme=cyber] {
+  font-family: 'Rajdhani', 'Bahnschrift', sans-serif; font-size: 15px;
+  --bg: #0a0414; --side: #100820; --surface: #100820; --raised: #1b1030; --hover: #2a1848;
+  --line: rgb(255 45 120 / .34); --line-strong: #ff2d78;
+  --text: #e6fbff; --muted: #9cc6d2; --faint: #7595a8;
+  --accent: #fcee0a; --accent-text: #19e6ff; --accent-soft: rgb(25 230 255 / .13); --accent-line: #19e6ff; --on-accent: #050505;
+  --danger: #ff5c93; --ok: #19e6ff; --warn: #fcee0a;
+  --radius: 0px; --titlebar-fg: #19e6ff; --savebar: rgb(10 4 20 / .95);
+}
+:root[data-theme=cyber] body { background-image: radial-gradient(900px 500px at 85% 100%, rgb(130 20 190 / .28), transparent 70%); }
+:root[data-theme=cyber] :is(input, select, textarea, button, .panel, .card, .modal, .avatar, .choice, .nav, .entry, .generator, .warn) { border-radius: 0 !important; }
+/* Cantos cortados. */
+:root[data-theme=cyber] :is(button:not(.icon, .link, .nav-main, .tab), .card, .avatar) {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+}
+:root[data-theme=cyber] button:focus-visible { outline-offset: -4px; }
+:root[data-theme=cyber] :is(h1, h2, .section span, .list-title strong, button.primary) { text-transform: uppercase; font-weight: 700; letter-spacing: .08em; }
+:root[data-theme=cyber] :is(.section span, .list-title, small, .sync) { font-family: 'Share Tech Mono', Consolas, monospace; }
+:root[data-theme=cyber] .section span::before { content: '// '; color: #ff2d78; }
+:root[data-theme=cyber] .brand h1 { font-size: 34px; animation: glitch 4.5s steps(1) infinite; }
+:root[data-theme=cyber] .hud { inset: 0; z-index: 20; }
+/* Varredura, feixe e os quatro cantos fixos. */
+:root[data-theme=cyber] .hud::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(transparent 0 3px, rgb(25 230 255 / .035) 3px 4px); }
+:root[data-theme=cyber] .hud b { position: absolute; left: 0; right: 0; top: -90px; height: 90px; background: linear-gradient(transparent, rgb(25 230 255 / .06)); animation: beam 7s linear infinite; }
+:root[data-theme=cyber] .hud i { position: absolute; width: 22px; height: 22px; border: 2px solid #19e6ff; }
+:root[data-theme=cyber] .hud i:nth-child(1) { left: 5px; top: 43px; border-width: 2px 0 0 2px; }
+:root[data-theme=cyber] .hud i:nth-child(2) { right: 5px; top: 43px; border-width: 2px 2px 0 0; border-color: #ff2d78; }
+:root[data-theme=cyber] .hud i:nth-child(3) { left: 5px; bottom: 5px; border-width: 0 0 2px 2px; border-color: #ff2d78; }
+:root[data-theme=cyber] .hud i:nth-child(4) { right: 5px; bottom: 5px; border-width: 0 2px 2px 0; border-color: #fcee0a; }
+@keyframes beam { to { translate: 0 calc(100vh + 90px); } }
+@keyframes glitch {
+  0%, 92% { text-shadow: none; }
+  93% { text-shadow: -3px 0 #19e6ff, 3px 0 #ff2d78; }
+  95% { text-shadow: 3px 1px #19e6ff, -3px -1px #ff2d78; }
+  97% { text-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) { :root[data-theme=cyber] .hud b { display: none; } }
+
+/* ---------- escolha do tema ---------- */
+.themes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.themes button { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px; white-space: normal; text-align: left; }
+.themes button[aria-checked=true] { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.swatch { display: flex; align-items: center; gap: 6px; height: 40px; padding: 0 10px; border-radius: 6px; }
+.swatch i { width: 40px; height: 8px; border-radius: 4px; }
+.swatch b { width: 18px; height: 18px; margin-left: auto; border-radius: 50%; }

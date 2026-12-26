@@ -1,15 +1,16 @@
+import { followTheme } from './theme'
 import { ask, type ContentMessage, type Credentials, type Match, type Pending } from './messages'
 
 const STYLE = `
 :host { all: initial; }
-* { box-sizing: border-box; font: 13px 'Segoe UI', system-ui, sans-serif; color: #e6e7ea; }
-.box { position: fixed; background: #181a1f; border: 1px solid #2c3038; border-radius: 10px; padding: 6px; min-width: 240px; max-width: 320px; box-shadow: 0 8px 24px rgb(0 0 0 / .45); }
-button { background: #20232a; border: 1px solid #2c3038; border-radius: 7px; padding: 6px 10px; cursor: pointer; }
-button:hover, button:focus-visible { border-color: #b79ad9; }
+* { box-sizing: border-box; font: 13px 'Segoe UI', system-ui, sans-serif; color: var(--ip-text); }
+.box { position: fixed; background: var(--ip-surface); border: 1px solid var(--ip-line); border-radius: var(--ip-radius); padding: 6px; min-width: 240px; max-width: 320px; box-shadow: 0 8px 24px rgb(0 0 0 / .45); }
+button { background: var(--ip-raised); border: 1px solid var(--ip-line); border-radius: var(--ip-radius); padding: 6px 10px; cursor: pointer; }
+button:hover, button:focus-visible { border-color: var(--ip-accent); }
 .item { display: block; width: 100%; text-align: left; margin-top: 4px; }
-.key { position: fixed; padding: 2px 6px; background: #b79ad9; border: 0; color: #100e26; font-weight: 700; font-size: 11px; }
+.key { position: fixed; padding: 2px 6px; background: var(--ip-accent); border: 0; color: var(--ip-on-accent); font-weight: 700; font-size: 11px; }
 p { margin: 4px 6px 8px; }
-small { color: #959ba7; display: block; }
+small { color: var(--ip-muted); display: block; }
 `
 
 const host = document.createElement('div')
@@ -18,6 +19,7 @@ const root = host.attachShadow({ mode: 'closed' })
 const style = document.createElement('style')
 style.textContent = STYLE
 root.append(style)
+followTheme(host)
 
 let button: HTMLButtonElement | null = null
 let panel: HTMLDivElement | null = null

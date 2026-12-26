@@ -9,7 +9,9 @@ const waiting = new Map<string, { resolve: (value: unknown) => void; reject: (er
 function connect(): chrome.runtime.Port {
   if (port) return port
   const current = chrome.runtime.connectNative(HOST)
-  current.onMessage.addListener((reply: { id: string; ok: boolean; data?: unknown; error?: string }) => {
+  current.onMessage.addListener((reply: { id: string; ok: boolean; data?: unknown; error?: string; theme?: string }) => {
+    // O app manda o tema em toda resposta; popup e páginas acompanham.
+    if (reply.theme) void chrome.storage.local.set({ theme: reply.theme })
     const entry = waiting.get(reply.id)
     waiting.delete(reply.id)
     if (reply.ok) entry?.resolve(reply.data)

@@ -1,7 +1,7 @@
 {
   "name": "irispass",
   "productName": "IrisPass",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Cofre de senhas .kdbx com sincronização pelo GitHub",
   "private": true,
   "main": "out/main/index.js",
@@ -56,6 +56,14 @@
     "qrcode": "^1.5.4"
   },
   "devDependencies": {
+    "@fontsource-variable/archivo": "^6.0.0",
+    "@fontsource/figtree": "^6.0.0",
+    "@fontsource/fraunces": "^6.0.0",
+    "@fontsource/marcellus": "^6.0.0",
+    "@fontsource/nunito-sans": "^6.0.0",
+    "@fontsource/rajdhani": "^6.0.0",
+    "@fontsource/share-tech-mono": "^6.0.0",
+    "@fontsource/space-mono": "^6.0.0",
     "@types/chrome": "^0.3.10",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",

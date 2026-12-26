@@ -4,6 +4,7 @@ import { Modal, useAction } from './ui'
 import { Strength } from './Strength'
 import { MergeFile } from './MergeFile'
 import { VaultOptions } from './VaultOptions'
+import { THEMES, type ThemeId } from '../../shared/themes'
 
 export function Settings({ state, refresh, onClose }: { state: AppState; refresh: () => Promise<void>; onClose: () => void }) {
   const { settings, sync } = state
@@ -38,6 +39,21 @@ export function Settings({ state, refresh, onClose }: { state: AppState; refresh
         <div className="pane">
           {tab === 'window' && (
             <>
+              <h3>Tema</h3>
+              <div className="themes" role="radiogroup" aria-label="Tema">
+                {(Object.keys(THEMES) as ThemeId[]).map((key) => {
+                  const t = THEMES[key]
+                  return (
+                    <button key={key} type="button" role="radio" aria-checked={settings.theme === key}
+                      onClick={() => void run(async () => { await window.api.setTheme(key); await refresh() })}>
+                      <span className="swatch" style={{ background: t.bg, border: `1px solid ${t.line}` }}>
+                        <i style={{ background: t.text }} /><i style={{ background: t.muted }} /><b style={{ background: t.accent }} />
+                      </span>
+                      <span><strong>{t.name}</strong><br /><small className="muted">{t.hint}</small></span>
+                    </button>
+                  )
+                })}
+              </div>
               <h3>IrisPass {state.version}</h3>
               <label className="check"><input type="checkbox" checked={settings.checkUpdates} onChange={(e) => void run(async () => { await window.api.setCheckUpdates(e.target.checked); await refresh() })} />Verificar atualizações ao abrir</label>
               <button disabled={busy} onClick={() => void run(async () => { setNote('Verificando…'); setNote(await window.api.checkUpdates()) })}>Verificar agora</button>

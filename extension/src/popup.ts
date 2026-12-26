@@ -1,4 +1,7 @@
 import { ask, type Match, type Status } from './messages'
+import { followTheme } from './theme'
+
+followTheme(document.documentElement)
 
 const content = document.getElementById('content')!
 

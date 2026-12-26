@@ -157,7 +157,7 @@ function serve(socket: Socket): void {
       try { request = JSON.parse(line) as Request } catch { continue }
       handle(request)
         .then((data) => ({ id: request.id, ok: true, data }), (error: Error) => ({ id: request.id, ok: false, error: error.message }))
-        .then((reply) => { if (!socket.destroyed) socket.write(`${JSON.stringify(reply)}\n`) })
+        .then((reply) => { if (!socket.destroyed) socket.write(`${JSON.stringify({ ...reply, theme: config().theme })}\n`) })
     }
   })
 }

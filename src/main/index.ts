@@ -11,6 +11,7 @@ import { kdbxweb } from './kdbx'
 import { copySecret } from './autotype'
 import { checkForUpdates } from './updater'
 import { totp } from './totp'
+import { isTheme, THEMES } from '../shared/themes'
 import { vaultPath } from './store'
 import { config, persist, vaultState } from './store'
 import { connect } from './github'
@@ -314,7 +315,7 @@ const api: Api = {
         }
       }),
       sync: syncStatus(),
-      settings: { idleMinutes: cfg.idleMinutes, clipboardSeconds: cfg.clipboardSeconds, closeToTray: cfg.closeToTray, openAtLogin: cfg.openAtLogin, hideFromCapture: cfg.hideFromCapture, checkUpdates: cfg.checkUpdates, lockOnMinimize: cfg.lockOnMinimize, autotypeShortcut: cfg.autotypeShortcut, autotypeConfirm: cfg.autotypeConfirm, typingDelay: cfg.typingDelay, authMode: cfg.authMode, repo: cfg.repo }
+      settings: { idleMinutes: cfg.idleMinutes, clipboardSeconds: cfg.clipboardSeconds, closeToTray: cfg.closeToTray, openAtLogin: cfg.openAtLogin, hideFromCapture: cfg.hideFromCapture, checkUpdates: cfg.checkUpdates, theme: cfg.theme, lockOnMinimize: cfg.lockOnMinimize, autotypeShortcut: cfg.autotypeShortcut, autotypeConfirm: cfg.autotypeConfirm, typingDelay: cfg.typingDelay, authMode: cfg.authMode, repo: cfg.repo }
     }
   },
   async create(name, password, withKeyFile, cloud) {
@@ -392,6 +393,15 @@ const api: Api = {
   async setCheckUpdates(enabled) {
     config().checkUpdates = !!enabled
     persist()
+  },
+  async setTheme(theme) {
+    if (!isTheme(theme)) throw new Error('Tema desconhecido')
+    config().theme = theme
+    persist()
+    const { titlebar, symbols, bg } = THEMES[theme]
+    window?.setTitleBarOverlay({ color: titlebar, symbolColor: symbols, height: 38 })
+    window?.setBackgroundColor(bg)
+    changed()
   },
   async tree() { return vault.tree() },
   async entry(id) { return vault.entryData(id) },
@@ -542,9 +552,10 @@ const api: Api = {
 }
 
 function createWindow(): void {
+  const theme = THEMES[isTheme(config().theme) ? config().theme : 'padrao']
   window = new BrowserWindow({
-    width: 1100, height: 720, minWidth: 860, minHeight: 560, backgroundColor: '#0e1014', titleBarStyle: 'hidden',
-    titleBarOverlay: { color: '#0e1014', symbolColor: '#c9ccd3', height: 38 }, title: 'IrisPass', show: false, icon: resource('tray.png'),
+    width: 1100, height: 720, minWidth: 860, minHeight: 560, backgroundColor: theme.bg, titleBarStyle: 'hidden',
+    titleBarOverlay: { color: theme.titlebar, symbolColor: theme.symbols, height: 38 }, title: 'IrisPass', show: false, icon: resource('tray.png'),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'), contextIsolation: true, sandbox: true,
       devTools: !app.isPackaged, spellcheck: false

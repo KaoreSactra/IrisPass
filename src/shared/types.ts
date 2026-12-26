@@ -1,3 +1,5 @@
+import type { ThemeId } from './themes'
+
 export interface VaultInfo { name: string; pending: boolean; synced: boolean; cloud: boolean; open: boolean; keyFile: string | null }
 export interface GroupInfo { id: string; name: string; depth: number; recycle: boolean; icon: number }
 export interface EntryInfo { id: string; groupId: string; title: string; username: string; url: string; hasTotp: boolean; recycled: boolean; tags: string[]; expired: boolean; icon: string | null; urls: string[]; iconId: number; color: string; expiresAt: number | null }
@@ -16,7 +18,7 @@ export type EntryAction =
 export type MenuCommand = 'edit' | 'new' | 'refresh' | 'removed' | 'error' | 'qr' | 'picker' | 'cleared'
 export interface Tree { vault: string; defaultUser: string; groups: GroupInfo[]; entries: EntryInfo[] }
 export interface Totp { code: string; remaining: number }
-export interface Settings { idleMinutes: number; clipboardSeconds: number; closeToTray: boolean; openAtLogin: boolean; hideFromCapture: boolean; checkUpdates: boolean; lockOnMinimize: boolean; autotypeShortcut: string; autotypeConfirm: boolean; typingDelay: number; authMode: 'gh' | 'token'; repo: string | null }
+export interface Settings { theme: ThemeId; idleMinutes: number; clipboardSeconds: number; closeToTray: boolean; openAtLogin: boolean; hideFromCapture: boolean; checkUpdates: boolean; lockOnMinimize: boolean; autotypeShortcut: string; autotypeConfirm: boolean; typingDelay: number; authMode: 'gh' | 'token'; repo: string | null }
 export interface SyncStatus { state: 'off' | 'idle' | 'syncing' | 'offline' | 'error'; message: string }
 export interface AppState { unlocked: string | null; lastVault: string | null; removed: string[]; version: string; vaults: VaultInfo[]; sync: SyncStatus; settings: Settings }
 export interface GenOptions { length: number; upper: boolean; lower: boolean; digits: boolean; symbols: boolean; excludeSimilar: boolean; symbolSet: string }
@@ -31,6 +33,7 @@ export interface Api {
   removeVault(name: string): Promise<void>
   checkUpdates(): Promise<string>
   setCheckUpdates(enabled: boolean): Promise<void>
+  setTheme(theme: ThemeId): Promise<void>
   restoreVault(name: string): Promise<void>
   vaultMenu(name: string): Promise<void>
   importVault(): Promise<void>
@@ -87,6 +90,6 @@ export const API_METHODS = [
   'syncNow', 'setTimers', 'installExtensionBridge', 'setStartup', 'changePassword', 'addAttachment',
   'saveAttachment', 'removeAttachment', 'entryMenu', 'entryAction',
   'groupMenu', 'history', 'restoreHistory', 'health', 'importCsv', 'exportCsv',
-  'passphrase', 'pickDatabase', 'mergeFile', 'totpQr', 'select', 'setCloud', 'removeVault', 'checkUpdates', 'setCheckUpdates', 'restoreVault', 'vaultMenu', 'setHideFromCapture', 'setLockOnMinimize', 'setTyping', 'pickType',
+  'passphrase', 'pickDatabase', 'mergeFile', 'totpQr', 'select', 'setCloud', 'removeVault', 'checkUpdates', 'setCheckUpdates', 'setTheme', 'restoreVault', 'vaultMenu', 'setHideFromCapture', 'setLockOnMinimize', 'setTyping', 'pickType',
   'genOptions', 'moveEntries', 'selectionMenu', 'vaultSettings', 'saveVaultSettings', 'changeKeyFile'
 ] as const satisfies readonly (keyof Api)[]

@@ -81,6 +81,11 @@ Não funciona em programas abertos como administrador.
   você escolhe se apaga também do GitHub. Se a cópia do GitHub ficar, dá para "Baixar de volta" na mesma tela.
 - A extensão procura em todos os cofres abertos; uma conta nova é salva no cofre que está na tela.
 
+## Temas
+
+Configurações > Geral > Tema: Padrão, Retrô tátil, Cósmico em tinta, Céu pintado, Luar violeta e Cyberpunk HUD. A extensão
+acompanha as cores do tema na próxima vez que falar com o app (abrir o ícone dela já basta).
+
 ## Mais funções
 
 - **URLs adicionais** por entrada (atributos `KP2A_URL`, como no KeePassXC); a extensão preenche em qualquer um deles.
