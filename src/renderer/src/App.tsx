@@ -3,6 +3,7 @@ import type { AppState } from '../../shared/types'
 import { LockScreen } from './LockScreen'
 import { Vault } from './Vault'
 import { Settings } from './Settings'
+import { Picker, type PickerData } from './Picker'
 
 export function App() {
   const [state, setState] = useState<AppState | null>(null)
@@ -10,6 +11,9 @@ export function App() {
   const [settings, setSettings] = useState(false)
   /** Cofre escolhido para desbloquear enquanto outro está aberto ('' = criar ou importar). */
   const [opening, setOpening] = useState<string | null>(null)
+  const [picker, setPicker] = useState<PickerData | null>(null)
+
+  useEffect(() => window.onMenu((command, value) => { if (command === 'picker') setPicker(JSON.parse(value) as PickerData) }), [])
 
   const refresh = useCallback(async () => {
     setState(await window.api.state())
@@ -50,6 +54,7 @@ export function App() {
         ? <Vault key={state.unlocked} version={version} sync={state.sync} vaults={state.vaults} onOpen={go} onAdd={() => setOpening('')} onSettings={open} />
         : <LockScreen key={opening ?? ''} state={state} refresh={async () => { await refresh(); setOpening(null) }} onSettings={open}
             preferred={opening || state.lastVault} onCancel={state.unlocked ? () => setOpening(null) : undefined} />}
+      {picker && <Picker data={picker} onDone={(id) => { setPicker(null); void window.api.pickType(id) }} />}
       {settings && <Settings state={state} refresh={refresh} onClose={() => setSettings(false)} />}
     </>
   )

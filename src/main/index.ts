@@ -1,10 +1,12 @@
-import { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeImage, powerMonitor, shell, Tray } from 'electron'
-import { randomInt } from 'node:crypto'
+import { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeImage, powerMonitor, shell, Tray } from 'electron'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import * as vault from './vault'
 import * as features from './features'
-import { passphrase, totpQr } from './generator'
+import { generate, passphrase, totpQr } from './generator'
+import { pick, registerShortcut, setupTyping, typeFromApp, typing } from './typing'
+import { DEFAULT_SEQUENCE } from './sequence'
+import { ICONS } from '../shared/icons'
 import { siteOf } from './features'
 import { kdbxweb } from './kdbx'
 import { totp } from './totp'
@@ -12,9 +14,8 @@ import { config, persist, vaultState } from './store'
 import { connect } from './github'
 import { disconnect, onSync, setCloud, syncNow, syncStatus } from './sync'
 import { installBridge, startBridge } from './bridge'
-import { escapeKeys, sendKeys } from './autotype'
 import { fetchFavicon } from './favicon'
-import { API_METHODS, type Api, type EntryAction, type GenOptions, type MenuCommand } from '../shared/types'
+import { API_METHODS, type Api, type EntryAction, type MenuCommand } from '../shared/types'
 
 let window: BrowserWindow | null = null
 let tray: Tray | null = null
@@ -65,25 +66,17 @@ async function copyText(value: string): Promise<void> {
   clipboardTimer = setTimeout(() => void clearClipboard(), config().clipboardSeconds * 1000)
 }
 
-/** Minimiza o IrisPass e digita na janela que estava atrás. */
-async function autotype(id: string, mode: EntryAction): Promise<void> {
+/** Cada opção do submenu é uma sequência no formato do KeePassXC. */
+function autotype(id: string, mode: EntryAction): Promise<void> {
   const data = vault.entryData(id)
-  const user = escapeKeys(data.username)
-  const pass = escapeKeys(data.password)
-  const url = escapeKeys(data.url)
   const sequences: Record<string, string> = {
-    autotype: `${user}{TAB}${pass}{ENTER}`,
-    'autotype-user': user, 'autotype-user-enter': `${user}{ENTER}`,
-    'autotype-pass': pass, 'autotype-pass-enter': `${pass}{ENTER}`,
-    'autotype-url': url, 'autotype-url-enter': `${url}{ENTER}`,
-    'autotype-totp': totp(data.otp)?.code ?? ''
+    autotype: data.sequence || DEFAULT_SEQUENCE,
+    'autotype-user': '{USERNAME}', 'autotype-user-enter': '{USERNAME}{ENTER}',
+    'autotype-pass': '{PASSWORD}', 'autotype-pass-enter': '{PASSWORD}{ENTER}',
+    'autotype-url': '{URL}', 'autotype-url-enter': '{URL}{ENTER}',
+    'autotype-totp': '{TOTP}'
   }
-  const keys = sequences[mode]
-  if (!keys) throw new Error('Não há o que digitar')
-  window?.minimize()
-  await new Promise((resolve) => setTimeout(resolve, 700))
-  if (window?.isFocused()) throw new Error('Deixe a janela de destino logo atrás do IrisPass')
-  await sendKeys(keys)
+  return typeFromApp(data, sequences[mode] ?? DEFAULT_SEQUENCE)
 }
 
 async function perform(id: string, action: EntryAction): Promise<string | null> {
@@ -107,7 +100,7 @@ async function perform(id: string, action: EntryAction): Promise<string | null> 
     const recycled = vault.findEntry(kdbxDb(), id).recycled
     const { response } = await dialog.showMessageBox(window!, {
       type: 'warning', buttons: ['Cancelar', recycled ? 'Excluir de vez' : 'Excluir'], defaultId: 0, cancelId: 0,
-      message: recycled ? 'Excluir esta entrada de vez?' : 'Mover esta entrada para a lixeira?',
+      message: recycled || !features.vaultSettings().recycleBin ? 'Excluir esta entrada de vez?' : 'Mover esta entrada para a lixeira?',
       detail: vault.entryData(id).title
     })
     if (response !== 1) return null
@@ -224,6 +217,7 @@ function groupMenu(id: string): void {
       item('Clonar grupo', () => vault.cloneGroup(id)),
       { type: 'separator' as const }
     ]),
+    { label: 'Ícone', submenu: ICONS.map(([icon, emoji, name]) => item(`${emoji}  ${name}`, () => features.setGroupIcon(id, icon))) },
     item('Ordenar subgrupos de A a Z', () => vault.sortGroups(id, 1)),
     item('Ordenar subgrupos de Z a A', () => vault.sortGroups(id, -1)),
     { type: 'separator' },
@@ -241,21 +235,27 @@ function lockNow(): void {
   changed()
 }
 
-function generate({ length, ...sets }: GenOptions): string {
-  const pools = [
-    sets.upper && 'ABCDEFGHJKLMNPQRSTUVWXYZ', sets.lower && 'abcdefghijkmnopqrstuvwxyz',
-    sets.digits && '23456789', sets.symbols && '!@#$%&*()-_=+[]{};:,.?'
-  ].filter((p): p is string => !!p)
-  if (!pools.length) throw new Error('Escolha ao menos um tipo de caractere')
-  const size = Math.min(128, Math.max(pools.length, Math.floor(length) || 20))
-  const all = pools.join('')
-  const chars = pools.map((p) => p[randomInt(p.length)]!)
-  while (chars.length < size) chars.push(all[randomInt(all.length)]!)
-  for (let i = chars.length - 1; i > 0; i--) {
-    const j = randomInt(i + 1)
-    ;[chars[i], chars[j]] = [chars[j]!, chars[i]!]
+function selectionMenu(ids: string[]): void {
+  const { groups } = vault.tree()
+  const run = (task: () => Promise<unknown>) => (): void => {
+    task().then(() => toRenderer('cleared', ''), (error: Error) => toRenderer('error', error.message))
   }
-  return chars.join('')
+  const tags = vault.allTags()
+  Menu.buildFromTemplate([
+    { label: `${ids.length} entradas selecionadas`, enabled: false },
+    { type: 'separator' },
+    { label: 'Mover para', submenu: groups.filter((g) => !g.recycle).map((g) => ({
+      label: '    '.repeat(g.depth) + (g.depth ? g.name : 'Raiz'), click: run(async () => thenSync(await features.moveEntries(ids, g.id)))
+    })) },
+    { label: 'Adicionar etiqueta', enabled: tags.length > 0, submenu: tags.map((tag) => ({ label: tag, click: run(async () => thenSync(await features.tagEntries(ids, tag))) })) },
+    { label: 'Eliminar', click: run(async () => {
+      const { response } = await dialog.showMessageBox(window!, {
+        type: 'warning', buttons: ['Cancelar', 'Eliminar'], defaultId: 0, cancelId: 0, message: `Eliminar ${ids.length} entradas?`,
+        detail: 'Vão para a lixeira; as que já estão nela são apagadas de vez.'
+      })
+      if (response === 1) thenSync(await features.deleteEntries(ids))
+    }) }
+  ]).popup({ window: window! })
 }
 
 /** Depois de uma alteração local, envia em segundo plano. */
@@ -279,7 +279,7 @@ const api: Api = {
         }
       }),
       sync: syncStatus(),
-      settings: { idleMinutes: cfg.idleMinutes, clipboardSeconds: cfg.clipboardSeconds, closeToTray: cfg.closeToTray, openAtLogin: cfg.openAtLogin, hideFromCapture: cfg.hideFromCapture, authMode: cfg.authMode, repo: cfg.repo }
+      settings: { idleMinutes: cfg.idleMinutes, clipboardSeconds: cfg.clipboardSeconds, closeToTray: cfg.closeToTray, openAtLogin: cfg.openAtLogin, hideFromCapture: cfg.hideFromCapture, lockOnMinimize: cfg.lockOnMinimize, autotypeShortcut: cfg.autotypeShortcut, autotypeConfirm: cfg.autotypeConfirm, typingDelay: cfg.typingDelay, authMode: cfg.authMode, repo: cfg.repo }
     }
   },
   async create(name, password, withKeyFile, cloud) {
@@ -360,7 +360,56 @@ const api: Api = {
   },
   async entryMenu(id) { entryMenu(id) },
   async groupMenu(id) { groupMenu(id) },
-  async passphrase(options) { return passphrase(options) },
+  async passphrase(options) {
+    const result = passphrase(options)
+    config().phrase = options
+    persist()
+    return result
+  },
+  async genOptions() { return { chars: config().generator, words: config().phrase } },
+  async setLockOnMinimize(enabled) {
+    config().lockOnMinimize = !!enabled
+    persist()
+  },
+  async setTyping({ shortcut, confirm, delay }) {
+    const accelerator = shortcut.trim()
+    if (!registerShortcut(accelerator)) {
+      registerShortcut(config().autotypeShortcut)
+      throw new Error('Atalho inválido ou já usado por outro programa')
+    }
+    Object.assign(config(), { autotypeShortcut: accelerator, autotypeConfirm: !!confirm, typingDelay: Math.min(1000, Math.max(0, Math.floor(delay) || 0)) })
+    persist()
+  },
+  async pickType(id) { await pick(id) },
+  async moveEntries(ids, groupId) { thenSync(await features.moveEntries(ids, groupId)) },
+  async selectionMenu(ids) { selectionMenu(ids) },
+  async vaultSettings() { return features.vaultSettings() },
+  async saveVaultSettings(settings) { thenSync(await features.saveVaultSettings(settings)) },
+  async changeKeyFile(current, action) {
+    if (config().repo && !vaultState(vault.unlockedName() ?? '').localOnly) {
+      await syncNow()
+      if (syncStatus().state !== 'idle') throw new Error(`Sincronize antes de mudar o arquivo-chave. ${syncStatus().message}`)
+    }
+    // Confere a senha antes de criar qualquer arquivo.
+    await vault.verifyPassword(kdbxDb(), current)
+    let keyFile: Uint8Array | null = null
+    let path: string | null = null
+    if (action === 'new') {
+      const result = await dialog.showSaveDialog(window!, { title: 'Salvar o novo arquivo-chave', defaultPath: `${vault.unlockedName()}.keyx` })
+      if (result.canceled || !result.filePath) return null
+      path = result.filePath
+      keyFile = await kdbxweb.Credentials.createRandomKeyFile(2)
+      writeFileSync(path, keyFile, { flag: 'wx' })
+    } else if (action === 'existing') {
+      const result = await dialog.showOpenDialog(window!, { properties: ['openFile'] })
+      if (result.canceled) return null
+      path = result.filePaths[0]!
+      keyFile = readFileSync(path)
+    }
+    await vault.changeKeyFile(current, keyFile, path)
+    await syncNow()
+    return action === 'remove' ? 'Arquivo-chave removido.' : 'Arquivo-chave definido. Guarde uma cópia: sem ele o cofre não abre.'
+  },
   async pickDatabase() {
     const result = await dialog.showOpenDialog(window!, { properties: ['openFile'], filters: [{ name: 'Cofre KeePass', extensions: ['kdbx'] }] })
     return result.canceled ? null : result.filePaths[0]!
@@ -395,7 +444,12 @@ const api: Api = {
   },
   entryAction: perform,
   async totp(id) { return totp(vault.entryData(id).otp) },
-  async generate(options) { return generate(options) },
+  async generate(options) {
+    const result = generate(options)
+    config().generator = options
+    persist()
+    return result
+  },
   async connectGitHub(mode, token, repoName) {
     await connect(mode, token, repoName)
     await syncNow()
@@ -458,6 +512,7 @@ function createWindow(): void {
     window?.hide()
   })
   window.on('closed', () => { window = null })
+  window.on('minimize', () => { if (config().lockOnMinimize && !typing) lockNow() })
   window.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith('https://')) void shell.openExternal(url)
     return { action: 'deny' }
@@ -480,6 +535,17 @@ else {
     startBridge()
     createWindow()
     createTray()
+    setupTyping({
+      window: () => window,
+      show: () => {
+        showWindow()
+        window?.setAlwaysOnTop(true)
+        window?.focus()
+        window?.setAlwaysOnTop(false)
+      },
+      picker: (title, items) => toRenderer('picker', JSON.stringify({ title, items }))
+    })
+    registerShortcut(config().autotypeShortcut)
     applyLoginItem()
     void syncNow()
     setInterval(() => void syncNow(), 60_000)
@@ -489,5 +555,6 @@ else {
   })
   app.on('before-quit', () => { quitting = true })
   app.on('before-quit', () => { if (copied !== null) clipboard.clear() })
+  app.on('will-quit', () => globalShortcut.unregisterAll())
   app.on('window-all-closed', () => app.quit())
 }

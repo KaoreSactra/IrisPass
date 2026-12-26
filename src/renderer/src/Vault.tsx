@@ -1,9 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import type { EntryAction, EntryData, SyncStatus, Tree, VaultInfo } from '../../shared/types'
 import { EntryEditor } from './EntryEditor'
 import { useAction } from './ui'
 import { Report } from './Report'
 import { QrCode } from './QrCode'
+import { expiring, matches, SOON } from './search'
+import { emojiFor } from '../../shared/icons'
 
 interface Props {
   version: number; sync: SyncStatus; vaults: VaultInfo[]
@@ -21,6 +23,10 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
   const [revision, setRevision] = useState(0)
   const [report, setReport] = useState(false)
   const [qr, setQr] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string[]>([])
+  const [dismissed, setDismissed] = useState(false)
+  const [note, setNote] = useState('')
+  const search = useRef<HTMLInputElement>(null)
 
   useEffect(() => { void run(async () => setTree(await window.api.tree())) }, [version, run])
 
@@ -29,7 +35,8 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
     setDraft(await window.api.entry(id))
     setRevision((r) => r + 1)
   }
-  const blank = (): EntryData => ({ id: null, groupId: newGroup(), title: '', username: '', password: '', url: '', notes: '', otp: '', attachments: [], tags: [], expires: null, urls: [], attributes: [] })
+  const blank = (): EntryData => ({ id: null, groupId: newGroup(), title: '', username: tree?.defaultUser ?? '', password: '', url: '', notes: '', otp: '', attachments: [], tags: [], expires: null,
+    urls: [], attributes: [], iconId: 0, color: '', sequence: '', autotype: true, windows: [] })
   const newGroup = (): string => {
     const current = tree?.groups.find((g) => g.id === groupId)
     return current && !current.recycle ? current.id : tree?.groups[0]?.id ?? ''
@@ -41,7 +48,8 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
     else if (command === 'new') setDraft(blank())
     else if (command === 'edit') await open(value)
     else if (command === 'removed') { setDraft((d) => (d?.id === value ? null : d)); setTree(await window.api.tree()) }
-    else if (draft?.id === value) await open(value)
+    else if (command === 'cleared') { setSelected([]); setDraft(null); setTree(await window.api.tree()) }
+    else if (command === 'refresh' && draft?.id === value) await open(value)
   })))
 
   useEffect(() => {
@@ -49,6 +57,24 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
       if (!tree) return
       const key = e.key.toLowerCase()
       if (e.ctrlKey && !e.shiftKey && key === 'n') { e.preventDefault(); setDraft(blank()); return }
+      if (e.ctrlKey && key === 'f') { e.preventDefault(); search.current?.select(); return }
+      if (document.querySelector('.overlay')) return
+      const inSearch = e.target === search.current
+      if (inSearch && e.key === 'Escape') { setQuery(''); return }
+      const inList = e.target instanceof HTMLElement && !!e.target.closest('.list ul')
+      if ((inSearch || inList) && (e.key === 'ArrowDown' || e.key === 'ArrowUp' || (inSearch && e.key === 'Enter'))) {
+        e.preventDefault()
+        const at = visible.findIndex((v) => v.id === draft?.id)
+        const next = e.key === 'Enter' ? Math.max(at, 0) : Math.min(visible.length - 1, Math.max(0, at + (e.key === 'ArrowDown' ? 1 : -1)))
+        const target = visible[next]
+        if (target) { setSelected([]); select(target.id) }
+        return
+      }
+      if (e.key === 'Delete' && selected.length > 1 && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) {
+        e.preventDefault()
+        void run(() => window.api.selectionMenu(selected))
+        return
+      }
       const id = draft?.id
       // Dentro de um campo, Ctrl+C e Delete continuam editando texto.
       if (!id || e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return
@@ -72,15 +98,34 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
     return () => window.removeEventListener('keydown', onKey)
   })
 
+  const term = query.trim()
+  const currentGroup = tree?.groups.find((g) => g.id === groupId) ?? tree?.groups[0]
+  const visible = (tree?.entries ?? [])
+    .filter((e) => (term ? !e.recycled && matches(e, term) : e.groupId === currentGroup?.id))
+    .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
+
   if (!tree) return <p className="error">{error}</p>
   const root = tree.groups[0]!
-  const group = tree.groups.find((g) => g.id === groupId) ?? root
-  const term = query.trim().toLowerCase()
-  const entries = tree.entries
-    .filter((e) => term
-      ? !e.recycled && `${e.title} ${e.username} ${e.url} ${e.urls.join(' ')} ${e.tags.join(' ')}`.toLowerCase().includes(term)
-      : e.groupId === group.id)
-    .sort((a, b) => a.title.localeCompare(b.title, 'pt-BR'))
+  const group = currentGroup ?? root
+  const soon = tree.entries.filter((e) => !e.recycled && expiring(e)).length
+
+  const move = (ids: string[], target: string) => void run(async () => {
+    await window.api.moveEntries(ids, target)
+    setSelected([])
+    setDraft(null)
+    await reload()
+  })
+
+  /** Ctrl marca várias, Shift marca o intervalo. */
+  const click = (event: MouseEvent, id: string) => {
+    const base = selected.length ? selected : draft?.id ? [draft.id] : []
+    if (event.ctrlKey) setSelected(base.includes(id) ? base.filter((x) => x !== id) : [...base, id])
+    else if (event.shiftKey && base.length) {
+      const a = visible.findIndex((v) => v.id === base[0])
+      const b = visible.findIndex((v) => v.id === id)
+      setSelected(visible.slice(Math.min(a, b), Math.max(a, b) + 1).map((v) => v.id))
+    } else { setSelected([]); setNote(''); select(id) }
+  }
 
   const reload = async () => setTree(await window.api.tree())
   const select = (id: string) => void run(async () => setDraft(await window.api.entry(id)))
@@ -110,8 +155,14 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
           {tree.groups.map((g) => (
             <button key={g.id} className={g.id === group.id && !term ? 'item active' : 'item'} style={{ paddingLeft: 12 + g.depth * 14 }}
               onContextMenu={(event) => { event.preventDefault(); setGroupId(g.id); void run(() => window.api.groupMenu(g.id)) }}
-              onClick={() => { setGroupId(g.id); setQuery(''); setRemoving(false); setGroupName(null) }}>
-              {g.depth === 0 ? 'Raiz' : g.name}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault()
+                const data = event.dataTransfer.getData('application/x-irispass')
+                if (data) move(JSON.parse(data) as string[], g.id)
+              }}
+              onClick={() => { setGroupId(g.id); setQuery(''); setSelected([]); setRemoving(false); setGroupName(null) }}>
+              <span>{g.icon !== 48 && emojiFor(g.icon)} {g.depth === 0 ? 'Raiz' : g.name}</span>
             </button>
           ))}
         </nav>
@@ -146,16 +197,36 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
 
       <section className="list">
         <header>
-          <input type="search" placeholder="Buscar em todo o cofre" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input ref={search} type="search" placeholder="Buscar (Ctrl+F) · tag: url: user:" value={query} onChange={(e) => { setQuery(e.target.value); setSelected([]) }} />
           <button className="primary" onClick={create}>Nova</button>
         </header>
         {error && <p className="error" role="alert">{error}</p>}
+        {soon > 0 && !dismissed && (
+          <div className="warn">
+            <button className="ghost" onClick={() => setQuery('is:vencendo')}>{soon} expirada(s) ou vencendo em {SOON / 86400000} dias</button>
+            <button className="ghost" aria-label="Dispensar aviso" onClick={() => setDismissed(true)}>✕</button>
+          </div>
+        )}
+        {selected.length > 1 && <p className="muted small note">{selected.length} selecionadas · botão direito ou arraste para um grupo</p>}
+        {note && <p className="muted small note" role="status">{note}</p>}
         <ul>
-          {entries.map((e) => (
+          {visible.map((e) => (
             <li key={e.id}>
-              <button className={`item entry${draft?.id === e.id ? ' active' : ''}${e.expired ? ' expired' : ''}`} onClick={() => select(e.id)}
-                onContextMenu={(event) => { event.preventDefault(); select(e.id); void run(() => window.api.entryMenu(e.id)) }}>
-                {e.icon ? <img src={e.icon} alt="" /> : <b aria-hidden="true">{(e.title || '?')[0]!.toUpperCase()}</b>}
+              <button draggable
+                className={`item entry${draft?.id === e.id || selected.includes(e.id) ? ' active' : ''}${e.expired ? ' expired' : ''}`}
+                style={e.color ? { boxShadow: `inset 3px 0 0 ${e.color}` } : undefined}
+                onClick={(event) => click(event, e.id)}
+                onDoubleClick={() => void run(async () => { await window.api.entryAction(e.id, 'copy:password'); setNote('Senha copiada') })}
+                onDragStart={(event) => event.dataTransfer.setData('application/x-irispass', JSON.stringify(selected.includes(e.id) ? selected : [e.id]))}
+                onContextMenu={(event) => {
+                  event.preventDefault()
+                  if (selected.length > 1 && selected.includes(e.id)) return void run(() => window.api.selectionMenu(selected))
+                  setSelected([])
+                  select(e.id)
+                  void run(() => window.api.entryMenu(e.id))
+                }}>
+                {e.icon ? <img src={e.icon} alt="" />
+                  : <b aria-hidden="true">{(e.iconId && emojiFor(e.iconId)) || (e.title || '?')[0]!.toUpperCase()}</b>}
                 <span>{e.title || '(sem título)'}{e.expired && <em> · expirada</em>}</span>
                 <small>{e.username || e.url}</small>
                 {e.tags.length > 0 && <small className="tags">{e.tags.join(', ')}</small>}
@@ -163,7 +234,7 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
             </li>
           ))}
         </ul>
-        {!entries.length && <p className="muted empty">{term ? 'Nada encontrado.' : 'Nenhuma entrada neste grupo.'}</p>}
+        {!visible.length && <p className="muted empty">{term ? 'Nada encontrado.' : 'Nenhuma entrada neste grupo.'}</p>}
       </section>
 
       <section className="detail">

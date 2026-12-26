@@ -96,3 +96,10 @@ button.add { align-self: flex-start; }
 .item.vault small { flex-shrink: 0; font-size: 11px; }
 .dot { display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; border: 1px solid var(--muted); }
 .dot.open { background: var(--ok); border-color: var(--ok); }
+
+.warn { display: flex; justify-content: space-between; margin: 0 12px 8px; border: 1px solid #e0b15c; border-radius: 8px; }
+.warn button { color: #e0b15c; white-space: normal; text-align: left; font-size: 12px; }
+.note { padding: 0 12px 6px; }
+.list li button { user-select: none; }
+.editor .row > label { flex: 1; }
+input[type=color] { width: 56px !important; height: 34px; padding: 2px !important; }

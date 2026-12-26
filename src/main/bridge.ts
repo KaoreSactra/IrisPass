@@ -119,7 +119,7 @@ async function handle(request: Request): Promise<unknown> {
       const page = new URL(url)
       writeEntry(db, found
         ? { ...entryData(found.entryId, db), password }
-        : { id: null, groupId: db.getDefaultGroup().uuid.id, title: page.hostname, username, password, url: page.origin, notes: '', otp: '', attachments: [], tags: [], expires: null, urls: [], attributes: [] })
+        : { id: null, groupId: db.getDefaultGroup().uuid.id, title: page.hostname, username, password, url: page.origin, notes: '', otp: '', attachments: [], tags: [], expires: null, urls: [], attributes: [], iconId: null, color: '', sequence: '', autotype: true, windows: [] })
       await commit(name)
     })
     BrowserWindow.getAllWindows()[0]?.webContents.send('changed')

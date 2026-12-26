@@ -5,7 +5,7 @@ import { fetchFavicon } from './favicon'
 import { kdbxweb, makeCredentials, text, toBuffer } from './kdbx'
 import { currentDb, findEntry, mutate, walk, writeEntry } from './vault'
 import { strength } from '../shared/strength'
-import type { HealthItem, HistoryItem } from '../shared/types'
+import type { HealthItem, HistoryItem, VaultSettings } from '../shared/types'
 
 function db(): kdbxweb.Kdbx {
   const current = currentDb()
@@ -137,7 +137,7 @@ export async function importCsv(source: string): Promise<number> {
       if (!title) try { title = siteOf(item.url).hostname } catch { title = item.username }
       writeEntry(current, {
         id: null, groupId: target.uuid.id, title, username: item.username, password: item.password, url: item.url,
-        notes: item.notes, otp: item.otp, urls: [], attributes: [], attachments: [], tags: [], expires: null
+        notes: item.notes, otp: item.otp, urls: [], attributes: [], attachments: [], tags: [], expires: null, iconId: null, color: '', sequence: '', autotype: true, windows: []
       })
     }
   })
@@ -179,3 +179,59 @@ export async function mergeFile(path: string, password: string, keyFile: string 
     return `${added} entradas importadas em "${destination.name}"; ${skipped} já existiam.`
   })
 }
+
+export const moveEntries = (ids: string[], groupId: string): Promise<void> =>
+  mutate((current) => {
+    const target = current.getGroup(new kdbxweb.KdbxUuid(groupId))
+    if (!target) throw new Error('Grupo não encontrado')
+    for (const id of ids) {
+      const { entry } = findEntry(current, id)
+      if (entry.parentGroup !== target) current.move(entry, target)
+    }
+  })
+
+/** Fora da lixeira vão para ela; já dentro (ou com a lixeira desligada), são apagadas. */
+export const deleteEntries = (ids: string[]): Promise<void> =>
+  mutate((current) => {
+    for (const id of ids) {
+      const { entry, recycled } = findEntry(current, id)
+      if (recycled) current.move(entry, null)
+      else current.remove(entry)
+    }
+  })
+
+export const tagEntries = (ids: string[], tag: string): Promise<void> =>
+  mutate((current) => {
+    for (const id of ids) {
+      const { entry } = findEntry(current, id)
+      if (entry.tags.includes(tag)) continue
+      entry.pushHistory()
+      entry.tags = [...entry.tags, tag]
+      entry.times.update()
+    }
+  })
+
+export const setGroupIcon = (id: string, icon: number): Promise<void> =>
+  mutate((current) => {
+    const group = current.getGroup(new kdbxweb.KdbxUuid(id))
+    if (!group) throw new Error('Grupo não encontrado')
+    group.icon = icon
+    group.customIcon = undefined
+    group.times.update()
+  })
+
+export function vaultSettings(): VaultSettings {
+  const { meta } = db()
+  return {
+    name: meta.name ?? '', defaultUser: meta.defaultUser ?? '',
+    historyMax: meta.historyMaxItems ?? 10, recycleBin: meta.recycleBinEnabled !== false
+  }
+}
+
+export const saveVaultSettings = (settings: VaultSettings): Promise<void> =>
+  mutate(({ meta }) => {
+    meta.name = settings.name.trim()
+    meta.defaultUser = settings.defaultUser.trim()
+    meta.historyMaxItems = Math.min(100, Math.max(0, Math.floor(settings.historyMax) || 0))
+    meta.recycleBinEnabled = !!settings.recycleBin
+  })

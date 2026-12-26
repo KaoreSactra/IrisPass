@@ -3,6 +3,7 @@ import type { AppState } from '../../shared/types'
 import { Modal, useAction } from './ui'
 import { Strength } from './Strength'
 import { MergeFile } from './MergeFile'
+import { VaultOptions } from './VaultOptions'
 
 export function Settings({ state, refresh, onClose }: { state: AppState; refresh: () => Promise<void>; onClose: () => void }) {
   const { settings, sync } = state
@@ -13,6 +14,9 @@ export function Settings({ state, refresh, onClose }: { state: AppState; refresh
   const [clip, setClip] = useState(settings.clipboardSeconds)
   const [note, setNote] = useState('')
   const [current, setCurrent] = useState('')
+  const [shortcut, setShortcut] = useState(settings.autotypeShortcut)
+  const [confirmType, setConfirmType] = useState(settings.autotypeConfirm)
+  const [delay, setDelay] = useState(settings.typingDelay)
   const [next, setNext] = useState('')
   const [repeat, setRepeat] = useState('')
   const { busy, error, run } = useAction()
@@ -46,7 +50,14 @@ export function Settings({ state, refresh, onClose }: { state: AppState; refresh
         </label>
       ))}
 
+      <h3>Digitação automática global</h3>
+      <label>Atalho (vazio desliga)<input value={shortcut} onChange={(e) => setShortcut(e.target.value)} placeholder="Ctrl+Alt+A" /></label>
+      <label>Intervalo entre teclas (ms)<input type="number" min={0} max={1000} value={delay} onChange={(e) => setDelay(Number(e.target.value))} /></label>
+      <label className="check"><input type="checkbox" checked={confirmType} onChange={(e) => setConfirmType(e.target.checked)} />Sempre confirmar a conta antes de digitar</label>
+      <button onClick={() => void run(async () => { await window.api.setTyping({ shortcut, confirm: confirmType, delay }); await refresh(); setNote('Salvo') })}>Salvar digitação</button>
+
       <h3>Segurança</h3>
+      <label className="check"><input type="checkbox" checked={settings.lockOnMinimize} onChange={(e) => void run(async () => { await window.api.setLockOnMinimize(e.target.checked); await refresh() })} />Bloquear ao minimizar</label>
       <label className="check"><input type="checkbox" checked={settings.hideFromCapture} onChange={(e) => void run(async () => { await window.api.setHideFromCapture(e.target.checked); await refresh() })} />Não aparecer em transmissões e capturas de tela</label>
       <label>Bloquear após inatividade (minutos)<input type="number" min={1} max={240} value={idle} onChange={(e) => setIdle(Number(e.target.value))} /></label>
       <label>Limpar área de transferência (segundos)<input type="number" min={5} max={300} value={clip} onChange={(e) => setClip(Number(e.target.value))} /></label>
@@ -85,6 +96,7 @@ export function Settings({ state, refresh, onClose }: { state: AppState; refresh
         </>
       )}
 
+      {state.unlocked && <VaultOptions key={state.unlocked} refresh={refresh} />}
       {state.unlocked && <MergeFile refresh={refresh} />}
 
       <h3>Extensão do navegador</h3>

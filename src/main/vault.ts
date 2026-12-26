@@ -157,7 +157,9 @@ export function entryInfo(entry: kdbxweb.KdbxEntry, recycled: boolean, db = open
     id: entry.uuid.id, groupId: entry.parentGroup!.uuid.id, title: text(entry, 'Title'),
     username: text(entry, 'UserName'), url: text(entry, 'URL'), hasTotp: !!text(entry, 'otp'), recycled,
     tags: entry.tags, expired: !!entry.times.expires && !!entry.times.expiryTime && entry.times.expiryTime.getTime() <= Date.now(),
-    icon: iconOf(entry, db), urls: entryUrls(entry).slice(1)
+    icon: iconOf(entry, db), urls: entryUrls(entry).slice(1),
+    iconId: entry.icon ?? 0, color: entry.bgColor ?? '',
+    expiresAt: entry.times.expires && entry.times.expiryTime ? entry.times.expiryTime.getTime() : null
   }
 }
 
@@ -166,10 +168,10 @@ export function tree(): Tree {
   const groups: GroupInfo[] = []
   const entries: EntryInfo[] = []
   walk(db, (group, depth, recycled) => {
-    groups.push({ id: group.uuid.id, name: group.name ?? '', depth, recycle: recycled })
+    groups.push({ id: group.uuid.id, name: group.name ?? '', depth, recycle: recycled, icon: group.icon ?? 48 })
     group.entries.forEach((entry) => entries.push(entryInfo(entry, recycled)))
   })
-  return { vault: name, groups, entries }
+  return { vault: name, defaultUser: db.meta.defaultUser ?? '', groups, entries }
 }
 
 export function entryData(id: string, db = open().db): EntryData {
@@ -179,6 +181,9 @@ export function entryData(id: string, db = open().db): EntryData {
     password: text(entry, 'Password'), url: text(entry, 'URL'), notes: text(entry, 'Notes'), otp: text(entry, 'otp'), attachments: attachmentsOf(entry), tags: entry.tags,
     expires: entry.times.expires && entry.times.expiryTime ? entry.times.expiryTime.getTime() : null,
     urls: entryUrls(entry).slice(1),
+    iconId: entry.customIcon ? null : entry.icon ?? 0, color: entry.bgColor ?? '',
+    sequence: entry.autoType.defaultSequence ?? '', autotype: entry.autoType.enabled !== false,
+    windows: entry.autoType.items.map((i) => i.window),
     attributes: customNames(entry).filter((n) => !isUrlField(n)).map((name) => ({
       name, value: text(entry, name), protected: typeof entry.fields.get(name) !== 'string'
     }))
@@ -228,6 +233,16 @@ export function writeEntry(db: kdbxweb.Kdbx, data: EntryData): string {
     entry.fields.set(name, attribute.protected ? secret(attribute.value) : attribute.value)
   }
   entry.tags = [...new Set(data.tags.map((t) => t.trim()).filter(Boolean))]
+  if (data.iconId !== null) {
+    entry.icon = data.iconId
+    entry.customIcon = undefined
+  }
+  entry.bgColor = /^#[0-9a-f]{6}$/i.test(data.color) ? data.color : undefined
+  entry.autoType.enabled = data.autotype
+  entry.autoType.defaultSequence = data.sequence.trim() || undefined
+  entry.autoType.items = data.windows.map((w) => w.trim()).filter(Boolean).map((window) => ({
+    window, keystrokeSequence: entry.autoType.items.find((i) => i.window === window)?.keystrokeSequence ?? ''
+  }))
   entry.times.expires = data.expires !== null
   if (data.expires !== null) entry.times.expiryTime = new Date(data.expires)
   entry.times.update()
@@ -320,9 +335,7 @@ export async function changePassword(current: string, next: string): Promise<voi
   await exclusive(async () => {
     const { db, name } = open()
     const previous = db.credentials.passwordHash
-    const given = await makeCredentials(current, null).ready
-    const hex = (value: kdbxweb.ProtectedValue | undefined): string => (value ? Buffer.from(value.getBinary()).toString('hex') : '')
-    if (hex(given.passwordHash) !== hex(previous)) throw new Error('Senha atual incorreta')
+    await verifyPassword(db, current)
     await db.credentials.setPassword(kdbxweb.ProtectedValue.fromString(next))
     db.meta.keyChanged = new Date()
     try {
@@ -452,3 +465,31 @@ export const cloneGroup = (id: string): Promise<void> =>
     }
     clone(target, parent, `${target.name} - Cópia`)
   })
+
+/** Adiciona, troca ou remove o arquivo-chave do cofre aberto. */
+export async function changeKeyFile(current: string, keyFile: Uint8Array | null, path: string | null): Promise<void> {
+  await exclusive(async () => {
+    const { db, name } = open()
+    await verifyPassword(db, current)
+    const previous = db.credentials.keyFileHash
+    await db.credentials.setKeyFile(keyFile ? toBuffer(keyFile) : null)
+    db.meta.keyChanged = new Date()
+    try {
+      await commit(name)
+    } catch (error) {
+      db.credentials.keyFileHash = previous
+      throw error
+    }
+    if (path) config().keyFiles[name] = path
+    else delete config().keyFiles[name]
+    persist()
+    rmSync(`${vaultPath(name)}.bak`, { force: true })
+  })
+  changeListeners.forEach((l) => l())
+}
+
+export async function verifyPassword(db: kdbxweb.Kdbx, password: string): Promise<void> {
+  const given = await makeCredentials(password, null).ready
+  const hex = (value: kdbxweb.ProtectedValue | undefined): string => (value ? Buffer.from(value.getBinary()).toString('hex') : '')
+  if (hex(given.passwordHash) !== hex(db.credentials.passwordHash)) throw new Error('Senha atual incorreta')
+}

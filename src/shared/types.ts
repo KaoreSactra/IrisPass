@@ -1,21 +1,25 @@
 export interface VaultInfo { name: string; pending: boolean; synced: boolean; cloud: boolean; open: boolean; keyFile: string | null }
-export interface GroupInfo { id: string; name: string; depth: number; recycle: boolean }
-export interface EntryInfo { id: string; groupId: string; title: string; username: string; url: string; hasTotp: boolean; recycled: boolean; tags: string[]; expired: boolean; icon: string | null; urls: string[] }
+export interface GroupInfo { id: string; name: string; depth: number; recycle: boolean; icon: number }
+export interface EntryInfo { id: string; groupId: string; title: string; username: string; url: string; hasTotp: boolean; recycled: boolean; tags: string[]; expired: boolean; icon: string | null; urls: string[]; iconId: number; color: string; expiresAt: number | null }
 export interface Attachment { name: string; size: number }
 export interface Attribute { name: string; value: string; protected: boolean }
 export interface HistoryItem { index: number; date: number; title: string; username: string; url: string }
 export interface HealthItem { id: string; title: string; username: string; problems: string[] }
-export interface EntryData { id: string | null; groupId: string; title: string; username: string; password: string; url: string; notes: string; otp: string; attachments: Attachment[]; tags: string[]; expires: number | null; urls: string[]; attributes: Attribute[] }
+export interface EntryData { id: string | null; groupId: string; title: string; username: string; password: string; url: string; notes: string; otp: string; attachments: Attachment[]; tags: string[]; expires: number | null; urls: string[]; attributes: Attribute[]; iconId: number | null; color: string; sequence: string; autotype: boolean; windows: string[] }
+export interface PickerItem { id: string; title: string; username: string; vault: string; matched: boolean }
+export interface VaultSettings { name: string; defaultUser: string; historyMax: number; recycleBin: boolean }
+export interface TypingSettings { shortcut: string; confirm: boolean; delay: number }
+export type KeyFileAction = 'new' | 'existing' | 'remove'
 export type EntryAction =
   | 'autotype' | `autotype-${string}` | 'restore' | 'clone' | 'expire' | 'delete' | 'openUrl' | 'favicon'
   | `copy:${string}` | `tag:${string}`
-export type MenuCommand = 'edit' | 'new' | 'refresh' | 'removed' | 'error' | 'qr'
-export interface Tree { vault: string; groups: GroupInfo[]; entries: EntryInfo[] }
+export type MenuCommand = 'edit' | 'new' | 'refresh' | 'removed' | 'error' | 'qr' | 'picker' | 'cleared'
+export interface Tree { vault: string; defaultUser: string; groups: GroupInfo[]; entries: EntryInfo[] }
 export interface Totp { code: string; remaining: number }
-export interface Settings { idleMinutes: number; clipboardSeconds: number; closeToTray: boolean; openAtLogin: boolean; hideFromCapture: boolean; authMode: 'gh' | 'token'; repo: string | null }
+export interface Settings { idleMinutes: number; clipboardSeconds: number; closeToTray: boolean; openAtLogin: boolean; hideFromCapture: boolean; lockOnMinimize: boolean; autotypeShortcut: string; autotypeConfirm: boolean; typingDelay: number; authMode: 'gh' | 'token'; repo: string | null }
 export interface SyncStatus { state: 'off' | 'idle' | 'syncing' | 'offline' | 'error'; message: string }
 export interface AppState { unlocked: string | null; lastVault: string | null; vaults: VaultInfo[]; sync: SyncStatus; settings: Settings }
-export interface GenOptions { length: number; upper: boolean; lower: boolean; digits: boolean; symbols: boolean }
+export interface GenOptions { length: number; upper: boolean; lower: boolean; digits: boolean; symbols: boolean; excludeSimilar: boolean; symbolSet: string }
 
 export interface PhraseOptions { words: number; separator: string; capitalize: boolean; number: boolean }
 
@@ -57,6 +61,15 @@ export interface Api {
   installExtensionBridge(): Promise<string>
   setStartup(closeToTray: boolean, openAtLogin: boolean): Promise<void>
   setHideFromCapture(enabled: boolean): Promise<void>
+  setLockOnMinimize(enabled: boolean): Promise<void>
+  setTyping(settings: TypingSettings): Promise<void>
+  pickType(id: string | null): Promise<void>
+  genOptions(): Promise<{ chars: GenOptions; words: PhraseOptions }>
+  moveEntries(ids: string[], groupId: string): Promise<void>
+  selectionMenu(ids: string[]): Promise<void>
+  vaultSettings(): Promise<VaultSettings>
+  saveVaultSettings(settings: VaultSettings): Promise<void>
+  changeKeyFile(current: string, action: KeyFileAction): Promise<string | null>
   changePassword(current: string, next: string): Promise<void>
   addAttachment(id: string): Promise<Attachment[]>
   saveAttachment(id: string, name: string): Promise<void>
@@ -69,5 +82,6 @@ export const API_METHODS = [
   'syncNow', 'setTimers', 'installExtensionBridge', 'setStartup', 'changePassword', 'addAttachment',
   'saveAttachment', 'removeAttachment', 'entryMenu', 'entryAction',
   'groupMenu', 'history', 'restoreHistory', 'health', 'importCsv', 'exportCsv',
-  'passphrase', 'pickDatabase', 'mergeFile', 'totpQr', 'select', 'setCloud', 'setHideFromCapture'
+  'passphrase', 'pickDatabase', 'mergeFile', 'totpQr', 'select', 'setCloud', 'setHideFromCapture', 'setLockOnMinimize', 'setTyping', 'pickType',
+  'genOptions', 'moveEntries', 'selectionMenu', 'vaultSettings', 'saveVaultSettings', 'changeKeyFile'
 ] as const satisfies readonly (keyof Api)[]

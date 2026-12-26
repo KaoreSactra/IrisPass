@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import type { Attribute, EntryData, GenOptions, GroupInfo, HistoryItem, PhraseOptions, Totp } from '../../shared/types'
 import { useAction } from './ui'
 import { Strength } from './Strength'
+import { ICONS } from '../../shared/icons'
 
 interface Props { initial: EntryData; groups: GroupInfo[]; onSaved: (id: string) => Promise<void>; onDeleted: () => Promise<void>; onRestored: () => Promise<void>; onQr: () => void }
 
@@ -11,13 +12,17 @@ export function EntryEditor({ initial, groups, onSaved, onDeleted, onRestored, o
   const [data, setData] = useState(initial)
   const [visible, setVisible] = useState(false)
   const [generator, setGenerator] = useState(false)
-  const [options, setOptions] = useState<GenOptions>({ length: 20, upper: true, lower: true, digits: true, symbols: true })
+  const [options, setOptions] = useState<GenOptions>({ length: 20, upper: true, lower: true, digits: true, symbols: true, excludeSimilar: true, symbolSet: '!@#$%&*' })
   const [code, setCode] = useState<Totp | null>(null)
   const [note, setNote] = useState('')
   const [removing, setRemoving] = useState(false)
   const [dropping, setDropping] = useState('')
   const { busy, error, run } = useAction()
   const id = initial.id
+  const [icon, setIcon] = useState<number | null>(null)
+  useEffect(() => {
+    void window.api.genOptions().then(({ chars, words }) => { setOptions(chars); setPhrase(words) })
+  }, [])
   const [mode, setMode] = useState<'chars' | 'words'>('chars')
   const [phrase, setPhrase] = useState<PhraseOptions>({ words: 6, separator: '-', capitalize: false, number: false })
   const [versions, setVersions] = useState<HistoryItem[] | null>(null)
@@ -40,7 +45,7 @@ export function EntryEditor({ initial, groups, onSaved, onDeleted, onRestored, o
   const submit = (event: FormEvent) => {
     event.preventDefault()
     void run(async () => {
-      await onSaved(await window.api.saveEntry({ ...data, tags: tagText.split(',') }))
+      await onSaved(await window.api.saveEntry({ ...data, iconId: icon, tags: tagText.split(',') }))
       setNote('Salvo')
     })
   }
@@ -120,6 +125,8 @@ export function EntryEditor({ initial, groups, onSaved, onDeleted, onRestored, o
               <input type="checkbox" checked={options[key]} onChange={(e) => generate({ ...options, [key]: e.target.checked })} />{label}
             </label>
           ))}
+          <label className="check"><input type="checkbox" checked={options.excludeSimilar} onChange={(e) => generate({ ...options, excludeSimilar: e.target.checked })} />Sem parecidos (l 1 I O 0)</label>
+          {options.symbols && <label>Símbolos<input value={options.symbolSet} onChange={(e) => generate({ ...options, symbolSet: e.target.value })} /></label>}
           <button type="button" onClick={() => generate(options)}>Outra</button>
           </>
           )}
@@ -169,6 +176,33 @@ export function EntryEditor({ initial, groups, onSaved, onDeleted, onRestored, o
         </span>
       ))}
       <button type="button" className="ghost add" onClick={() => set('attributes', [...data.attributes, { name: '', value: '', protected: false }])}>+ Adicionar atributo</button>
+      <div className="row">
+        <label>Ícone
+          <select value={icon ?? initial.iconId ?? 'site'} onChange={(e) => { setIcon(e.target.value === 'site' ? null : Number(e.target.value)); setNote('') }}>
+            {initial.iconId === null && <option value="site">Ícone do site</option>}
+            {initial.iconId !== null && !ICONS.some(([n]) => n === initial.iconId) && <option value={initial.iconId}>Ícone {initial.iconId}</option>}
+            {ICONS.map(([n, emoji, name]) => <option key={n} value={n}>{emoji} {name}</option>)}
+          </select>
+        </label>
+        <label>Cor
+          <span className="field">
+            <input type="color" value={data.color || '#6c8cff'} onChange={(e) => set('color', e.target.value)} />
+            {data.color && <button type="button" className="ghost" onClick={() => set('color', '')}>Sem cor</button>}
+          </span>
+        </label>
+      </div>
+      <label className="check"><input type="checkbox" checked={data.autotype} onChange={(e) => set('autotype', e.target.checked)} />Oferecer na digitação automática global</label>
+      <label>Sequência de digitação (vazio: padrão)
+        <input className="mono" value={data.sequence} onChange={(e) => set('sequence', e.target.value)} placeholder="{USERNAME}{TAB}{PASSWORD}{ENTER}" />
+      </label>
+      {data.windows.map((title, i) => (
+        <span className="field" key={i}>
+          <input aria-label="Título da janela" value={title} placeholder="Título da janela, aceita *"
+            onChange={(e) => set('windows', data.windows.map((w, j) => (j === i ? e.target.value : w)))} />
+          <button type="button" className="ghost danger" onClick={() => set('windows', data.windows.filter((_, j) => j !== i))}>Remover</button>
+        </span>
+      ))}
+      <button type="button" className="ghost add" onClick={() => set('windows', [...data.windows, ''])}>+ Associar janela</button>
       <label>Notas<textarea rows={4} value={data.notes} onChange={(e) => set('notes', e.target.value)} /></label>
       {id && (
         <div className="attachments">

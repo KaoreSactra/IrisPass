@@ -96,6 +96,19 @@ Não funciona em programas abertos como administrador.
 A janela fica fora de capturas, gravações e compartilhamento (vale também para o Print Screen; desligue em Configurações se
 precisar de um print). Menus do botão direito e caixas de diálogo do Windows são janelas à parte e **continuam aparecendo**.
 
+## Digitação automática global
+
+`Ctrl+Alt+A` em qualquer programa abre a lista de contas que combinam com o título da janela; `Enter` digita.
+Em Configurações dá para trocar o atalho, o intervalo entre teclas e desligar a confirmação quando só uma conta combina
+(o título da janela pode ser imitado por um site, então a confirmação vem ligada). Cada entrada aceita uma sequência própria
+no formato do KeePassXC (`{USERNAME}{TAB}{PASSWORD}{ENTER}`, `{DELAY 500}`, `{DELAY=50}`, `{TAB 3}`) e janelas associadas com `*`.
+Se o foco sair da janela escolhida, a digitação para. Programas abertos como administrador não recebem as teclas.
+
+## Lista
+
+`Ctrl+F` busca, setas navegam, `Esc` limpa. Filtros: `tag:`, `url:`, `user:`, `titulo:`, `is:expirada`, `is:vencendo`.
+`Ctrl`/`Shift`+clique seleciona várias; arraste para um grupo. Duplo clique copia a senha.
+
 ## Bandeja, senha e anexos
 
 - Fechar a janela deixa o app na bandeja (o menu do ícone tem **Sair**). "Iniciar com o Windows" só vale no app instalado.

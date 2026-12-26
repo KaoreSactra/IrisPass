@@ -2,6 +2,7 @@ import { app } from 'electron'
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, copyFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import type { KdbxEditState } from 'kdbxweb'
+import type { GenOptions, PhraseOptions } from '../shared/types'
 
 export interface VaultState { sha: string | null; dirty: boolean; editState: KdbxEditState | null; localOnly?: boolean }
 export interface Config {
@@ -10,6 +11,12 @@ export interface Config {
   closeToTray: boolean
   openAtLogin: boolean
   hideFromCapture: boolean
+  lockOnMinimize: boolean
+  autotypeShortcut: string
+  autotypeConfirm: boolean
+  typingDelay: number
+  generator: GenOptions
+  phrase: PhraseOptions
   authMode: 'gh' | 'token'
   token: string | null
   repo: string | null
@@ -35,7 +42,9 @@ let cache: Config | null = null
 
 export function config(): Config {
   if (cache) return cache
-  const defaults: Config = { idleMinutes: 5, clipboardSeconds: 20, closeToTray: true, openAtLogin: false, hideFromCapture: true, authMode: 'gh', token: null, repo: null, lastVault: null, keyFiles: {}, paired: [], vaults: {} }
+  const defaults: Config = { idleMinutes: 5, clipboardSeconds: 20, closeToTray: true, openAtLogin: false, hideFromCapture: true, lockOnMinimize: false, autotypeShortcut: 'Ctrl+Alt+A', autotypeConfirm: true, typingDelay: 10,
+    generator: { length: 20, upper: true, lower: true, digits: true, symbols: true, excludeSimilar: true, symbolSet: '!@#$%&*()-_=+[]{};:,.?' },
+    phrase: { words: 6, separator: '-', capitalize: false, number: false }, authMode: 'gh', token: null, repo: null, lastVault: null, keyFiles: {}, paired: [], vaults: {} }
   cache = existsSync(file()) ? { ...defaults, ...(JSON.parse(readFileSync(file(), 'utf8')) as Partial<Config>) } : defaults
   return cache
 }
