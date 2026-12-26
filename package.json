@@ -1,0 +1,66 @@
+{
+  "name": "irispass",
+  "productName": "IrisPass",
+  "version": "0.1.0",
+  "description": "Cofre de senhas .kdbx com sincronização pelo GitHub",
+  "private": true,
+  "main": "out/main/index.js",
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "electron-vite build && node scripts/build-extension.mjs",
+    "build:ext": "node scripts/build-extension.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "start": "electron-vite preview",
+    "dist": "npm run build && electron-builder --win",
+    "postinstall": "install-electron"
+  },
+  "build": {
+    "appId": "com.irispass.app",
+    "productName": "IrisPass",
+    "files": [
+      "out/**",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "resources/host.js",
+        "to": "host.js"
+      },
+      {
+        "from": "resources/tray.png",
+        "to": "tray.png"
+      }
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    }
+  },
+  "dependencies": {
+    "hash-wasm": "^4.13.0",
+    "kdbxweb": "^2.1.1",
+    "qrcode": "^1.5.4"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.3.10",
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "electron-vite": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  },
+  "overrides": {
+    "@xmldom/xmldom": "^0.8.15"
+  }
+}

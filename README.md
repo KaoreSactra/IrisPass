@@ -1,0 +1,104 @@
+# IrisPass
+
+Cofre de senhas próprio para Windows. Usa arquivos `.kdbx` (KDBX 4, Argon2id), compatíveis com KeePassXC e KeePassDX,
+sincronizados por um repositório **privado** no GitHub, com extensão de preenchimento para Firefox, Chrome e Edge.
+
+## Rodar
+
+```powershell
+npm install
+```
+
+```powershell
+npm run dev
+```
+
+Gerar o instalador (sai em `dist/`):
+
+```powershell
+npm run dist
+```
+
+Compilar app e extensão, e checar tipos:
+
+```powershell
+npm run build
+```
+
+```powershell
+npm run typecheck
+```
+
+## GitHub
+
+Configurações > GitHub. O app usa o login do `gh` (`gh auth login`) ou um token clássico com escopo `repo`.
+Ele cria o repositório (padrão `irispass-cofres`) como privado e interrompe a sincronização se ele deixar de ser privado.
+
+- Confere o repositório ao abrir, antes de desbloquear e a cada minuto.
+- Envia a cada alteração. Sem internet, o envio fica pendente.
+- Se mudou nos dois lados, junta por entrada (a versão substituída fica no histórico da entrada).
+
+## Extensão
+
+1. No app: Configurações > **Instalar integração** (repita se mover a pasta do app ou trocar de `npm run dev` para o instalado).
+2. `npm run build:ext`.
+3. Chrome/Edge: `chrome://extensions` > Modo do desenvolvedor > Carregar sem compactação > `extension/dist/chrome`.
+   Firefox: `about:debugging#/runtime/this-firefox` > Carregar extensão temporária > `extension/dist/firefox/manifest.json`.
+4. Clique no ícone da extensão > **Parear com o app** e confirme o código no IrisPass.
+
+Uso: botão **IP** no campo de login, `Ctrl+Shift+L` ou o ícone da extensão.
+
+No Firefox, confira se a extensão tem permissão de acessar os dados de todos os sites. A instalação temporária some ao fechar o
+navegador; para ficar permanente, assine o pacote como "não listado" em addons.mozilla.org.
+
+## Segurança
+
+- O GitHub guarda o histórico: versões antigas do cofre continuam abrindo com a senha antiga. Use senha mestra longa.
+- Nunca coloque o arquivo-chave (`.keyx`) no repositório. Guarde uma cópia em outro lugar: sem ele o cofre não abre.
+- A limpeza da área de transferência não apaga o histórico do Windows (Win+V). Desative-o se isso importar.
+- A extensão não guarda senhas; um login recém-digitado fica em memória por até 2 minutos para a oferta de salvar.
+- Cópias locais ficam em `%APPDATA%\irispass\vaults` (com um `.bak` da versão anterior).
+
+## Ainda não faz
+
+Agente SSH e chaves de acesso (passkeys).
+
+## Menu da entrada
+
+Botão direito numa entrada: copiar (usuário, senha, URL, atributos, TOTP), etiquetas, digitação automática, editar, caducar,
+clonar, eliminar, abrir URL e baixar favicon. Os atalhos do menu valem com a entrada selecionada e fora de um campo de texto.
+
+A digitação automática minimiza o IrisPass e digita na janela que estava atrás; confira qual é antes de usar.
+Não funciona em programas abertos como administrador.
+
+## Vários cofres
+
+- Cada cofre fica separado, e vários podem ficar abertos ao mesmo tempo. A lista fica no topo da barra lateral.
+- `Ctrl+1`…`Ctrl+9` abre o cofre pela posição, `Ctrl+Tab` alterna entre os abertos, `Ctrl+L` bloqueia o atual e
+  `Ctrl+Shift+L` bloqueia todos. A inatividade bloqueia todos.
+- Em Configurações você marca quais vão para o GitHub. A escolha vale para este PC.
+- A extensão procura em todos os cofres abertos; uma conta nova é salva no cofre que está na tela.
+
+## Mais funções
+
+- **URLs adicionais** por entrada (atributos `KP2A_URL`, como no KeePassXC); a extensão preenche em qualquer um deles.
+- **Favicon** pelo botão ao lado do site, ou botão direito num grupo para baixar os que faltam.
+- Atributos personalizados, histórico com restauração, restaurar e esvaziar a lixeira.
+- **Relatório** de senhas fracas, repetidas, vazias e expiradas.
+- Importar e exportar CSV (Configurações, com o cofre aberto).
+- **Frases-senha** no gerador (lista de palavras "large" da EFF, licença CC BY 3.0, em inglês).
+- **Mesclar** com outro `.kdbx` (Configurações, com o cofre aberto).
+- Botão direito num grupo: mover, ordenar subgrupos e clonar.
+- **QR code** do TOTP, para cadastrar no celular.
+
+## Transmissão de tela
+
+A janela fica fora de capturas, gravações e compartilhamento (vale também para o Print Screen; desligue em Configurações se
+precisar de um print). Menus do botão direito e caixas de diálogo do Windows são janelas à parte e **continuam aparecendo**.
+
+## Bandeja, senha e anexos
+
+- Fechar a janela deixa o app na bandeja (o menu do ícone tem **Sair**). "Iniciar com o Windows" só vale no app instalado.
+- Trocar a senha mestra (Configurações, com o cofre aberto) exige a sincronização em dia. Nos outros PCs, sincronize antes
+  da troca: alterações ainda não enviadas com a senha antiga não podem ser juntadas.
+- Anexos: até 20 MB cada, por causa do limite de tamanho do GitHub.
