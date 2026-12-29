@@ -123,6 +123,39 @@ Se o foco sair da janela escolhida, a digitação para. Programas abertos como a
   da troca: alterações ainda não enviadas com a senha antiga não podem ser juntadas.
 - Anexos: até 20 MB cada, por causa do limite de tamanho do GitHub.
 
+## Android (primeira versão)
+
+App em `mobile/`, com o mesmo núcleo do PC (`src/main`): conectar, desbloquear, buscar, copiar, criar, editar e sincronizar.
+Ainda não tem digital nem preenchimento automático. Precisa do JDK 21 e do Android SDK.
+
+```powershell
+cd mobile; npm install; npm run apk
+```
+
+O APK sai em `mobile/android/app/build/outputs/apk/debug/app-debug.apk`. É um APK de teste (assinatura de depuração):
+copie para o celular e instale. No app, use um token fine-grained só do repositório dos cofres.
+
+### Atualização pelo GitHub (Android)
+
+O app procura um `IrisPass-Android-X.Y.Z.apk` mais novo nos releases e oferece instalar. Se o repositório for privado, o
+token do celular precisa incluir `KaoreSactra/IrisPass` com "Contents: Read". Isso exige APK assinado sempre com a mesma
+chave. Uma vez só, crie a chave (ela pede uma senha; guarde a chave e a senha em cópia segura):
+
+```powershell
+mkdir "$env:USERPROFILE\.irispass"; & "C:\Program Files\Microsoft\jdk-21.0.13.103-hotspot\bin\keytool.exe" -genkeypair -keystore "$env:USERPROFILE\.irispass\release.jks" -alias irispass -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=IrisPass"
+```
+
+Depois crie `.irispass\android-signing.properties` na sua pasta de usuário (use `/` no caminho):
+
+```properties
+storeFile=C:/Users/SEU_USUARIO/.irispass/release.jks
+storePassword=SUA_SENHA
+keyAlias=irispass
+keyPassword=SUA_SENHA
+```
+
+Com isso, `npm run release` publica o APK junto com o instalador do PC.
+
 ## Publicar uma atualização
 
 O app instalado procura versões nos releases de `KaoreSactra/IrisPass`, público ou privado (privado usa o login do `gh` ou o

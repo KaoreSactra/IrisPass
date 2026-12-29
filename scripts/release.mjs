@@ -7,6 +7,8 @@ const { version } = JSON.parse(readFileSync('package.json', 'utf8'))
 const tag = `v${version}`
 const installer = `dist/IrisPass-Setup-${version}.exe`
 const files = [installer, `${installer}.blockmap`, 'dist/latest.yml']
+const apk = `dist/IrisPass-Android-${version}.apk`
+if (existsSync(apk)) files.push(apk)
 const output = (command, args) => execFileSync(command, args, { encoding: 'utf8' }).trim()
 const gh = (...args) => execFileSync('gh', args, { stdio: 'inherit' })
 

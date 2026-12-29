@@ -1,0 +1,19 @@
+{
+  "name": "irispass-mobile",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "sync": "npm run build && cap sync android",
+    "apk": "npm run sync && node apk.mjs"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/core": "^9.2.1",
+    "@noble/hashes": "^2.5.1",
+    "buffer": "^6.0.3"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.1"
+  }
+}
