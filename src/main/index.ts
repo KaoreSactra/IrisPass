@@ -582,9 +582,12 @@ function createWindow(): void {
   else void window.loadFile(join(__dirname, '../renderer/index.html'))
 }
 
-if (!app.requestSingleInstanceLock()) app.quit()
+// Se o host.bat falhar em rodar como Node, o navegador abre o app inteiro: não mostra janela nenhuma.
+const fromBridge = (argv: string[]): boolean => argv.some((a) => a.endsWith('host.js'))
+
+if (fromBridge(process.argv) || !app.requestSingleInstanceLock()) app.quit()
 else {
-  app.on('second-instance', showWindow)
+  app.on('second-instance', (_event, argv) => { if (!fromBridge(argv)) showWindow() })
   void app.whenReady().then(() => {
     // Sem a barra File/Edit/View/Window nem os atalhos de navegador (recarregar, zoom, inspetor).
     Menu.setApplicationMenu(null)
