@@ -132,14 +132,14 @@ token salvo no app). Nada é instalado sem confirmação. Uma vez só, crie o re
 gh repo create KaoreSactra/IrisPass --private --add-readme
 ```
 
-A cada versão nova, suba o número e publique:
+A cada versão nova, suba o número, faça o commit e o push, e publique (usa o login do `gh`):
 
 ```powershell
 npm version patch --no-git-tag-version
 ```
 
 ```powershell
-$env:GH_TOKEN = gh auth token; npm run release
+npm run release
 ```
 
 ## Limites de segurança
