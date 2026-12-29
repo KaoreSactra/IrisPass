@@ -177,7 +177,8 @@ export async function installBridge(): Promise<string> {
   copyFileSync(source, script)
   writeAtomic(join(dir, 'pipe.txt'), pipeName())
   const launcher = join(dir, 'host.bat')
-  writeAtomic(launcher, `@echo off\r\nset ELECTRON_RUN_AS_NODE=1\r\n"${process.execPath}" "${script}" %*\r\n`)
+  // O cmd lê o .bat na codepage OEM; sem o chcp, caminho com acento (nome de usuário) quebra.
+  writeAtomic(launcher, `@echo off\r\nchcp 65001 >nul\r\nsetELECTRON_RUN_AS_NODE=1\r\n"${process.execPath}" "${script}" %*\r\n`)
   const base = { name: HOST, description: 'IrisPass', path: launcher, type: 'stdio' }
   const chrome = join(dir, 'chrome.json')
   const firefox = join(dir, 'firefox.json')
