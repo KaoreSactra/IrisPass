@@ -15,7 +15,7 @@ if (missing.length) throw new Error(`Faltam arquivos: ${missing.join(', ')}`)
 if (!readFileSync('dist/latest.yml', 'utf8').startsWith(`version: ${version}`))
   throw new Error(`dist/latest.yml não é da versão ${version}`)
 // A tag nasce no GitHub: sem o push ela apontaria para o código antigo.
-if (output('git', ['rev-list', '--count', '@{u}..HEAD']) !== '0') throw new Error('Há commits sem push. Envie antes de publicar.')
+if (output('git', ['rev-list', '--count', 'HEAD', '--not', '--remotes']) !== '0') throw new Error('Há commits sem push. Envie antes de publicar.')
 
 let exists = true
 try { execFileSync('gh', ['release', 'view', tag], { stdio: 'ignore' }) } catch { exists = false }
