@@ -5,7 +5,7 @@ import type { KdbxEditState } from 'kdbxweb'
 import type { ThemeId } from '../shared/themes'
 import type { GenOptions, PhraseOptions } from '../shared/types'
 
-export interface VaultState { sha: string | null; dirty: boolean; editState: KdbxEditState | null; localOnly?: boolean; removed?: boolean }
+export interface VaultState { sha: string | null; dirty: boolean; editState: KdbxEditState | null; localOnly?: boolean; removed?: boolean; mirror?: string }
 export interface Config {
   idleMinutes: number
   clipboardSeconds: number

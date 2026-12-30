@@ -1,5 +1,5 @@
 import { existsSync, readFileSync } from 'node:fs'
-import { assertPrivate, download, GitHubError, listVaultFiles, remove, upload } from './github'
+import { assertPrivate, blobSha, download, GitHubError, listVaultFiles, remove, upload } from './github'
 import { kdbxweb, toBuffer } from './kdbx'
 import { assertName, config, persist, vaultPath, vaultState, writeAtomic } from './store'
 import { dbOf, exclusive, localVaults, reloadFrom } from './vault'
@@ -73,6 +73,22 @@ async function syncVault(repo: string, name: string, remoteSha: string | undefin
   return null
 }
 
+/** Cópia só de ida para o segundo repositório: o que for editado lá é sobrescrito. */
+async function mirrorVault(name: string): Promise<string | null> {
+  const { mirror, localOnly } = vaultState(name)
+  if (!mirror || localOnly || !existsSync(vaultPath(name))) return null
+  try {
+    await assertPrivate(mirror)
+    const data = readFileSync(vaultPath(name))
+    const remoteSha = (await listVaultFiles(mirror)).get(name)
+    if (remoteSha !== (await blobSha(data))) await upload(mirror, name, data, remoteSha ?? null)
+    return null
+  } catch (error) {
+    if (!(error instanceof GitHubError) && !(error as Error).message.includes('não é privado')) throw error
+    return `Segundo destino de "${name}" (${mirror}): ${(error as Error).message}`
+  }
+}
+
 function isValidName(name: string): boolean {
   try {
     return assertName(name) === name
@@ -93,7 +109,7 @@ export function syncNow(): Promise<void> {
       const warnings: string[] = []
       for (const name of names) {
         if (!isValidName(name)) continue
-        const warning = await syncVault(repo, name, remote.get(name))
+        const warning = (await syncVault(repo, name, remote.get(name))) ?? (await mirrorVault(name))
         if (warning) warnings.push(warning)
       }
       if (warnings.length) set('error', warnings.join(' · '))

@@ -3,7 +3,8 @@ import { basename, extname } from 'node:path'
 import { readEntries, toCsv } from './csv'
 import { fetchFavicon } from './favicon'
 import { kdbxweb, makeCredentials, text, toBuffer } from './kdbx'
-import { currentDb, findEntry, mutate, walk, writeEntry } from './vault'
+import { config, persist, vaultState } from './store'
+import { currentDb, findEntry, mutate, unlockedName, walk, writeEntry } from './vault'
 import { strength } from '../shared/strength'
 import type { HealthItem, HistoryItem, VaultSettings } from '../shared/types'
 
@@ -214,15 +215,25 @@ export const tagEntries = (ids: string[], tag: string): Promise<void> =>
 export function vaultSettings(): VaultSettings {
   const { meta } = db()
   return {
+    mirror: vaultState(unlockedName()!).mirror ?? '',
     name: meta.name ?? '', defaultUser: meta.defaultUser ?? '',
     historyMax: meta.historyMaxItems ?? 10, recycleBin: meta.recycleBinEnabled !== false
   }
 }
 
-export const saveVaultSettings = (settings: VaultSettings): Promise<void> =>
-  mutate(({ meta }) => {
+export async function saveVaultSettings(settings: VaultSettings): Promise<void> {
+  const mirror = settings.mirror.trim()
+  if (mirror && !/^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/.test(mirror))
+    throw new Error('Segundo destino inválido: use dono/repositório')
+  if (mirror && mirror.toLowerCase() === config().repo?.toLowerCase())
+    throw new Error('O segundo destino precisa ser outro repositório')
+  const name = unlockedName()!
+  await mutate(({ meta }) => {
     meta.name = settings.name.trim()
     meta.defaultUser = settings.defaultUser.trim()
     meta.historyMaxItems = Math.min(100, Math.max(0, Math.floor(settings.historyMax) || 0))
     meta.recycleBinEnabled = !!settings.recycleBin
   })
+  vaultState(name).mirror = mirror || undefined
+  persist()
+}

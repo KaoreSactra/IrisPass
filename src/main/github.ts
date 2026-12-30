@@ -79,6 +79,13 @@ export async function connect(mode: 'gh' | 'token', secret: string, repoName: st
   }
 }
 
+/** O mesmo sha que o git dá a um arquivo, para comparar sem baixar. */
+export async function blobSha(data: Buffer): Promise<string> {
+  // Web Crypto existe no Node e no WebView do Android.
+  const hash = await crypto.subtle.digest('SHA-1', new Uint8Array(Buffer.concat([Buffer.from(`blob ${data.length}\0`), data])))
+  return Buffer.from(hash).toString('hex')
+}
+
 /** Nome do cofre -> sha do blob no GitHub. */
 export async function listVaultFiles(repo: string): Promise<Map<string, string>> {
   const items = await request<{ name: string; sha: string; type: string }[]>(`/repos/${repo}/contents/`)
