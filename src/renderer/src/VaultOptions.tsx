@@ -24,7 +24,7 @@ export function VaultOptions({ refresh }: { refresh: () => Promise<void> }) {
       <label>Versões guardadas no histórico<input type="number" min={0} max={100} value={data.historyMax} onChange={(e) => setData({ ...data, historyMax: Number(e.target.value) })} /></label>
       <label className="check"><input type="checkbox" checked={data.recycleBin} onChange={(e) => setData({ ...data, recycleBin: e.target.checked })} />Usar lixeira</label>
       <label>Segundo destino no GitHub (opcional)<input placeholder="dono/repositório" value={data.mirror} onChange={(e) => setData({ ...data, mirror: e.target.value })} /></label>
-      <p className="muted small">O app envia uma cópia deste cofre para lá. É só de ida: o que for editado lá é sobrescrito.</p>
+      <p className="muted small">O app junta as alterações dos dois repositórios. A senha mestra precisa ser a mesma e o cofre precisa estar desbloqueado.</p>
       <button disabled={busy} onClick={() => void run(async () => { await window.api.saveVaultSettings(data); await refresh(); setNote('Salvo') })}>Salvar cofre</button>
 
       <h3>Arquivo-chave</h3>

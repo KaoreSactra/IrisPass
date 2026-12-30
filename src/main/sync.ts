@@ -73,19 +73,54 @@ async function syncVault(repo: string, name: string, remoteSha: string | undefin
   return null
 }
 
-/** Cópia só de ida para o segundo repositório: o que for editado lá é sobrescrito. */
-async function mirrorVault(name: string): Promise<string | null> {
-  const { mirror, localOnly } = vaultState(name)
-  if (!mirror || localOnly || !existsSync(vaultPath(name))) return null
+/** Resumo do conteúdo: dois arquivos com os mesmos itens dão o mesmo texto, apesar de cifrados diferente. */
+function fingerprint(db: kdbxweb.Kdbx): string {
+  const items: string[] = []
+  for (const item of db.getDefaultGroup().allGroupsAndEntries()) {
+    const history = 'history' in item ? item.history.length : 0
+    items.push([item.uuid.id, item.parentGroup?.uuid.id, item.times.lastModTime?.getTime(), history].join(':'))
+  }
+  const deleted = db.deletedObjects.map((d) => `-${d.uuid?.id}`)
+  return [...items, ...deleted].sort().join('|')
+}
+
+/** Junta o cofre com o do segundo repositório e deixa os dois com o mesmo arquivo. Nunca sobrescreve o que não viu. */
+async function mirrorVault(repo: string, name: string): Promise<string | null> {
+  const state = vaultState(name)
+  const { mirror } = state
+  if (!mirror || state.localOnly || !existsSync(vaultPath(name))) return null
+  const prefix = `Segundo destino de "${name}" (${mirror}): `
   try {
     await assertPrivate(mirror)
-    const data = readFileSync(vaultPath(name))
+    let data: Buffer = readFileSync(vaultPath(name))
     const remoteSha = (await listVaultFiles(mirror)).get(name)
-    if (remoteSha !== (await blobSha(data))) await upload(mirror, name, data, remoteSha ?? null)
+    if (remoteSha === (await blobSha(data))) {
+      if (state.mirrorSha !== remoteSha) { state.mirrorSha = remoteSha; persist() }
+      return null
+    }
+    // O outro lado mudou desde a última vez: junta antes de enviar.
+    if (remoteSha !== undefined && remoteSha !== state.mirrorSha) {
+      const db = dbOf(name)
+      if (!db) return `${prefix}desbloqueie o cofre para juntar as alterações`
+      const incoming = await download(mirror, remoteSha)
+      const remote = await kdbxweb.Kdbx.load(toBuffer(incoming), db.credentials)
+      db.merge(remote)
+      // Sem nada a mais do lado de cá, fica o arquivo recebido; regravar faria os dois apps se alternarem sem fim.
+      const same = fingerprint(db) === fingerprint(remote)
+      data = same ? incoming : Buffer.from(await db.save())
+      writeAtomic(vaultPath(name), data, true)
+      Object.assign(state, { dirty: true, editState: same ? null : db.getLocalEditState() })
+      if (same) await reloadFrom(name, toBuffer(data))
+      persist()
+      await push(repo, name, state.sha)
+    }
+    state.mirrorSha = await upload(mirror, name, data, remoteSha ?? null)
+    persist()
     return null
   } catch (error) {
+    if (error instanceof kdbxweb.KdbxError) return `${prefix}não foi possível juntar: a senha mestra ou o cofre é outro`
     if (!(error instanceof GitHubError) && !(error as Error).message.includes('não é privado')) throw error
-    return `Segundo destino de "${name}" (${mirror}): ${(error as Error).message}`
+    return prefix + (error as Error).message
   }
 }
 
@@ -109,7 +144,7 @@ export function syncNow(): Promise<void> {
       const warnings: string[] = []
       for (const name of names) {
         if (!isValidName(name)) continue
-        const warning = (await syncVault(repo, name, remote.get(name))) ?? (await mirrorVault(name))
+        const warning = (await syncVault(repo, name, remote.get(name))) ?? (await mirrorVault(repo, name))
         if (warning) warnings.push(warning)
       }
       if (warnings.length) set('error', warnings.join(' · '))

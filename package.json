@@ -1,7 +1,7 @@
 {
   "name": "irispass",
   "productName": "IrisPass",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Cofre de senhas .kdbx com sincronização pelo GitHub",
   "private": true,
   "main": "out/main/index.js",
