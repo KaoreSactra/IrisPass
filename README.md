@@ -126,7 +126,7 @@ Se o foco sair da janela escolhida, a digitação para. Programas abertos como a
 ## Android (primeira versão)
 
 App em `mobile/`, com o mesmo núcleo do PC (`src/main`): conectar, desbloquear, buscar, copiar, criar, editar e sincronizar.
-Ainda não tem digital nem preenchimento automático. Precisa do JDK 21 e do Android SDK.
+Preenchimento automático: em Opções, **Ativar preenchimento automático**; no login, toque em **Iris-Pass**, desbloqueie e escolha a conta (no Chrome, ative também "Preencher automaticamente com outro serviço"). Ainda não tem digital. Precisa do JDK 21 e do Android SDK.
 
 ```powershell
 cd mobile; npm install; npm run apk

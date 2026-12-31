@@ -20,31 +20,31 @@ if ($req.mode -eq 'copy') {
   [System.Windows.Forms.Clipboard]::SetDataObject($data, $true)
   exit 0
 }
-Add-Type -Namespace Iris-Pass -Name Win -MemberDefinition '
+Add-Type -Namespace IrisPass -Name Win -MemberDefinition '
 [DllImport("user32.dll")] public static extern System.IntPtr GetForegroundWindow();
 [DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
 [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(System.IntPtr h, System.Text.StringBuilder s, int n);
 [DllImport("user32.dll")] public static extern short GetAsyncKeyState(int k);'
 if ($req.mode -eq 'window') {
-  $h = [Iris-Pass.Win]::GetForegroundWindow()
+  $h = [IrisPass.Win]::GetForegroundWindow()
   $title = New-Object System.Text.StringBuilder 512
-  [void][Iris-Pass.Win]::GetWindowText($h, $title, 512)
+  [void][IrisPass.Win]::GetWindowText($h, $title, 512)
   Write-Output ("{0}|{1}" -f $h.ToInt64(), [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($title.ToString())))
   exit 0
 }
 Add-Type -AssemblyName System.Windows.Forms
 # Espera soltar Ctrl, Alt, Shift e Windows do atalho antes de digitar.
 for ($i = 0; $i -lt 100; $i++) {
-  if (-not (@(0x10, 0x11, 0x12, 0x5B) | Where-Object { [Iris-Pass.Win]::GetAsyncKeyState($_) -band 0x8000 })) { break }
+  if (-not (@(0x10, 0x11, 0x12, 0x5B) | Where-Object { [IrisPass.Win]::GetAsyncKeyState($_) -band 0x8000 })) { break }
   Start-Sleep -Milliseconds 30
 }
 $target = [IntPtr][int64]$req.hwnd
-[void][Iris-Pass.Win]::SetForegroundWindow($target)
+[void][IrisPass.Win]::SetForegroundWindow($target)
 Start-Sleep -Milliseconds 200
 foreach ($step in $req.steps) {
   if ($step -is [string]) {
     # Se o foco sair da janela escolhida, para na hora.
-    if ([Iris-Pass.Win]::GetForegroundWindow() -ne $target) { exit 2 }
+    if ([IrisPass.Win]::GetForegroundWindow() -ne $target) { exit 2 }
     [System.Windows.Forms.SendKeys]::SendWait($step)
     if ($req.delay -gt 0) { Start-Sleep -Milliseconds $req.delay }
   } else { Start-Sleep -Milliseconds $step }

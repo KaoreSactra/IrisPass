@@ -1,5 +1,11 @@
 package com.irispass.app;
 
+import android.app.Activity;
+import android.service.autofill.Dataset;
+import android.view.autofill.AutofillId;
+import android.view.autofill.AutofillManager;
+import android.view.autofill.AutofillValue;
+import android.widget.RemoteViews;
 import android.content.ClipData;
 import android.content.ClipDescription;
 import android.content.ClipboardManager;
@@ -119,6 +125,74 @@ public class SecurePlugin extends Plugin {
             call.resolve();
         } catch (Exception error) {
             call.reject("Não foi possível atualizar: " + error.getMessage(), error);
+        }
+    }
+
+    /** Diz se esta tela foi aberta pelo preenchimento automático, e para qual login. */
+    @PluginMethod
+    public void autofillRequest(PluginCall call) {
+        Activity activity = getActivity();
+        Intent intent = activity.getIntent();
+        String url = intent.getStringExtra("url");
+        String app = intent.getStringExtra("app");
+        call.resolve(new JSObject()
+            .put("active", activity instanceof AutofillActivity)
+            .put("url", url == null ? "" : url)
+            .put("app", app == null ? "" : app));
+    }
+
+    @PluginMethod
+    public void autofillFill(PluginCall call) {
+        Activity activity = getActivity();
+        if (!(activity instanceof AutofillActivity)) {
+            call.reject("Não há login esperando");
+            return;
+        }
+        AutofillId user = activity.getIntent().getParcelableExtra("username");
+        AutofillId pass = activity.getIntent().getParcelableExtra("password");
+        String username = call.getString("username", "");
+        String password = call.getString("password", "");
+        RemoteViews view = new RemoteViews(activity.getPackageName(), android.R.layout.simple_list_item_1);
+        view.setTextViewText(android.R.id.text1, "Iris-Pass");
+        Dataset.Builder dataset = new Dataset.Builder(view);
+        boolean any = false;
+        if (user != null && !username.isEmpty()) {
+            dataset.setValue(user, AutofillValue.forText(username));
+            any = true;
+        }
+        if (pass != null && !password.isEmpty()) {
+            dataset.setValue(pass, AutofillValue.forText(password));
+            any = true;
+        }
+        if (!any) {
+            call.reject("Esta conta não tem o dado que o campo pede");
+            return;
+        }
+        activity.setResult(Activity.RESULT_OK, new Intent().putExtra(AutofillManager.EXTRA_AUTHENTICATION_RESULT, dataset.build()));
+        call.resolve();
+        activity.finish();
+    }
+
+    @PluginMethod
+    public void autofillCancel(PluginCall call) {
+        call.resolve();
+        if (getActivity() instanceof AutofillActivity) getActivity().finish();
+    }
+
+    @PluginMethod
+    public void autofillStatus(PluginCall call) {
+        AutofillManager manager = getContext().getSystemService(AutofillManager.class);
+        call.resolve(new JSObject().put("enabled", manager != null && manager.hasEnabledAutofillServices()));
+    }
+
+    /** Abre a tela do Android que escolhe o serviço de preenchimento. */
+    @PluginMethod
+    public void autofillSettings(PluginCall call) {
+        try {
+            getActivity().startActivity(new Intent(Settings.ACTION_REQUEST_SET_AUTOFILL_SERVICE, Uri.parse("package:" + getContext().getPackageName())));
+            call.resolve();
+        } catch (Exception error) {
+            call.reject("Este aparelho não oferece o preenchimento automático", error);
         }
     }
 

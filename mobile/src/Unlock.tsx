@@ -5,7 +5,7 @@ import { disconnect, syncNow, syncStatus } from "../../src/main/sync"
 import { writeFileSync, flush } from "./shims/fs"
 import type { Run } from "./App"
 
-export function Unlock({ run, busy }: { run: Run; busy: boolean }) {
+export function Unlock({ run, busy, autofill = false }: { run: Run; busy: boolean; autofill?: boolean }) {
   const names = vault.localVaults()
   const [chosen, setChosen] = useState(config().lastVault ?? "")
   const [password, setPassword] = useState("")
@@ -31,7 +31,7 @@ export function Unlock({ run, busy }: { run: Run; busy: boolean }) {
           await vault.unlock(name, password, keyFile ?? null)
           setPassword("")
           await flush()
-          void syncNow()
+          if (!autofill) void syncNow()
         })
       }}
     >
@@ -88,21 +88,25 @@ export function Unlock({ run, busy }: { run: Run; busy: boolean }) {
           </button>
         </>
       )}
-      <button type="button" disabled={busy} onClick={() => void run(syncNow)}>
-        Sincronizar agora
-      </button>
-      <button
-        type="button"
-        className="ghost"
-        onClick={() =>
-          void run(async () => {
-            disconnect()
-            await flush()
-          })
-        }
-      >
-        Desconectar do GitHub
-      </button>
+      {!autofill && (
+        <>
+          <button type="button" disabled={busy} onClick={() => void run(syncNow)}>
+            Sincronizar agora
+          </button>
+          <button
+            type="button"
+            className="ghost"
+            onClick={() =>
+              void run(async () => {
+                disconnect()
+                await flush()
+              })
+            }
+          >
+            Desconectar do GitHub
+          </button>
+        </>
+      )}
     </form>
   )
 }
