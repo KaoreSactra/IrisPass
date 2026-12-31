@@ -5,7 +5,7 @@ import { useAction } from './ui'
 import { Report } from './Report'
 import { QrCode } from './QrCode'
 import { Avatar } from './Avatar'
-import { Cloud, Folder, FolderPlus, HardDrive, KeyRound, Lock, LockOpen, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Settings as SettingsIcon, ShieldCheck, ShieldOff, Trash2, X } from 'lucide-react'
+import { ChevronDown, ChevronRight, Cloud, Folder, FolderPlus, HardDrive, KeyRound, Lock, LockOpen, MoreHorizontal, Pencil, Plus, RefreshCw, Search, Settings as SettingsIcon, ShieldCheck, ShieldOff, Trash2, X } from 'lucide-react'
 import { expiring, matches, SOON } from './search'
 import { emojiFor } from '../../shared/icons'
 
@@ -28,6 +28,7 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
   const [selected, setSelected] = useState<string[]>([])
   const [dismissed, setDismissed] = useState(false)
   const [note, setNote] = useState('')
+  const [collapsed, setCollapsed] = useState<string[]>(() => JSON.parse(localStorage.getItem('collapsed') ?? '[]') as string[])
   const search = useRef<HTMLInputElement>(null)
 
   useEffect(() => { void run(async () => setTree(await window.api.tree())) }, [version, run])
@@ -38,7 +39,7 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
     setRevision((r) => r + 1)
   }
   const blank = (): EntryData => ({ id: null, groupId: newGroup(), title: '', username: tree?.defaultUser ?? '', password: '', url: '', notes: '', otp: '', attachments: [], tags: [], expires: null,
-    urls: [], attributes: [], iconId: 0, color: '', sequence: '', autotype: true, windows: [] })
+    recovery: '', urls: [], attributes: [], iconId: 0, color: '', sequence: '', autotype: true, windows: [] })
   const newGroup = (): string => {
     const current = tree?.groups.find((g) => g.id === groupId)
     return current && !current.recycle ? current.id : tree?.groups[0]?.id ?? ''
@@ -111,6 +112,29 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
   const group = currentGroup ?? root
   const soon = tree.entries.filter((e) => !e.recycled && expiring(e)).length
 
+  // Os grupos vêm em ordem de árvore: os descendentes são os seguintes com profundidade maior.
+  const branch = (at: number) => {
+    let end = at + 1
+    while (end < tree.groups.length && tree.groups[end]!.depth > tree.groups[at]!.depth) end++
+    return tree.groups.slice(at, end)
+  }
+  let closedDepth = Infinity
+  const shownGroups = tree.groups.map((g, at) => ({ g, inside: branch(at) })).filter(({ g }) => {
+    if (g.depth > closedDepth) return false
+    closedDepth = collapsed.includes(g.id) ? g.depth : Infinity
+    return true
+  })
+  const setFolded = (next: string[]) => {
+    setCollapsed(next)
+    localStorage.setItem('collapsed', JSON.stringify(next))
+  }
+  const toggle = (id: string) => {
+    if (collapsed.includes(id)) return setFolded(collapsed.filter((x) => x !== id))
+    setFolded([...collapsed, id])
+    // A pasta aberta não pode ficar escondida dentro da que foi fechada.
+    if (branch(tree.groups.findIndex((g) => g.id === id)).some((g) => g.id === group.id)) setGroupId(id)
+  }
+
   const move = (ids: string[], target: string) => void run(async () => {
     await window.api.moveEntries(ids, target)
     setSelected([])
@@ -134,7 +158,10 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
   const create = () => setDraft(blank())
 
   const submitGroup = () => void run(async () => {
-    if (groupName!.mode === 'add') await window.api.addGroup(group.id, groupName!.value)
+    if (groupName!.mode === 'add') {
+      await window.api.addGroup(group.id, groupName!.value)
+      setFolded(collapsed.filter((x) => x !== group.id))
+    }
     else await window.api.renameGroup(group.id, groupName!.value)
     setGroupName(null)
     await reload()
@@ -180,9 +207,17 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
           </form>
         )}
         <nav>
-          {tree.groups.map((g) => (
+          {shownGroups.map(({ g, inside }) => (
             <div key={g.id} className={g.id === group.id && !term ? 'nav active' : 'nav'}>
-              <button className="nav-main" style={{ paddingLeft: 10 + g.depth * 14 }}
+              {g.depth > 0 && inside.length > 1
+                ? (
+                  <button className="fold" style={{ marginLeft: (g.depth - 1) * 14 }} aria-expanded={!collapsed.includes(g.id)}
+                    aria-label={`${collapsed.includes(g.id) ? 'Expandir' : 'Recolher'} ${g.name}`} onClick={() => toggle(g.id)}>
+                    {collapsed.includes(g.id) ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                  </button>
+                )
+                : g.depth > 0 && <span className="fold" style={{ marginLeft: (g.depth - 1) * 14 }} />}
+              <button className="nav-main"
                 onContextMenu={(event) => { event.preventDefault(); setGroupId(g.id); void run(() => window.api.groupMenu(g.id)) }}
                 onDragOver={(event) => event.preventDefault()}
                 onDrop={(event) => {
@@ -194,7 +229,7 @@ export function Vault({ version, sync, vaults, onOpen, onAdd, onSettings }: Prop
                 {g.depth === 0 ? <KeyRound size={15} /> : g.recycle ? <Trash2 size={15} />
                   : g.icon !== 48 && emojiFor(g.icon) ? <i className="emoji">{emojiFor(g.icon)}</i> : <Folder size={15} />}
                 <span>{g.depth === 0 ? 'Raiz' : g.name}</span>
-                <small>{tree.entries.filter((e) => e.groupId === g.id).length || ''}</small>
+                <small>{tree.entries.filter((e) => (collapsed.includes(g.id) ? inside.some((x) => x.id === e.groupId) : e.groupId === g.id)).length || ''}</small>
               </button>
             </div>
           ))}

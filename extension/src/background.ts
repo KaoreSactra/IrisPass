@@ -1,4 +1,4 @@
-import type { Credentials, Match, Message, Pending, Reply, Status } from './messages'
+import type { ContentMessage, Credentials, Match, Message, Part, Pending, Reply, Status } from './messages'
 
 const HOST = 'com.irispass.host'
 const PENDING_TTL = 120_000
@@ -128,6 +128,30 @@ chrome.runtime.onMessage.addListener((message: Message, sender, respond: (reply:
     (error: Error) => respond({ ok: false, error: error.message })
   )
   return true
+})
+
+const MENU: [Part, string][] = [
+  ['both', 'Preencher usuário e senha'],
+  ['user', 'Preencher usuário'],
+  ['password', 'Preencher senha'],
+  ['totp', 'Preencher código TOTP']
+]
+
+function createMenus(): void {
+  chrome.contextMenus.removeAll(() => {
+    chrome.contextMenus.create({ id: 'irispass', title: 'Iris-Pass', contexts: ['editable'] })
+    for (const [id, title] of MENU) chrome.contextMenus.create({ id, title, parentId: 'irispass', contexts: ['editable'] })
+  })
+}
+
+chrome.runtime.onInstalled.addListener(createMenus)
+chrome.runtime.onStartup.addListener(createMenus)
+
+// A senha é pedida pela própria página (sender.url), como no botão IP.
+chrome.contextMenus.onClicked.addListener((info, tab) => {
+  if (tab?.id === undefined) return
+  const message: ContentMessage = { kind: 'menu', part: info.menuItemId as Part }
+  void chrome.tabs.sendMessage(tab.id, message, { frameId: info.frameId ?? 0 }).catch(() => undefined)
 })
 
 chrome.commands.onCommand.addListener((command) => {

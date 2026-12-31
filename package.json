@@ -1,7 +1,7 @@
 {
   "name": "irispass",
-  "productName": "IrisPass",
-  "version": "0.1.8",
+  "productName": "Iris-Pass",
+  "version": "0.1.9",
   "description": "Cofre de senhas .kdbx com sincronização pelo GitHub",
   "private": true,
   "main": "out/main/index.js",
@@ -17,7 +17,7 @@
   },
   "build": {
     "appId": "com.irispass.app",
-    "productName": "IrisPass",
+    "productName": "Iris-Pass",
     "files": [
       "out/**",
       "package.json"
@@ -34,7 +34,7 @@
     ],
     "win": {
       "target": "nsis",
-      "artifactName": "IrisPass-Setup-${version}.${ext}"
+      "artifactName": "Iris-Pass-Setup-${version}.${ext}"
     },
     "nsis": {
       "oneClick": true,
@@ -44,7 +44,7 @@
       {
         "provider": "github",
         "owner": "KaoreSactra",
-        "repo": "IrisPass",
+        "repo": "Iris-Pass",
         "releaseType": "release"
       }
     ]
@@ -83,5 +83,5 @@
   "overrides": {
     "@xmldom/xmldom": "^0.8.15"
   },
-  "repository": "github:KaoreSactra/IrisPass"
+  "repository": "github:KaoreSactra/Iris-Pass"
 }

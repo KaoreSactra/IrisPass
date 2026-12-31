@@ -178,7 +178,7 @@ export function entryData(id: string, db = open().db): EntryData {
   const { entry } = findEntry(db, id)
   return {
     id, groupId: entry.parentGroup!.uuid.id, title: text(entry, 'Title'), username: text(entry, 'UserName'),
-    password: text(entry, 'Password'), url: text(entry, 'URL'), notes: text(entry, 'Notes'), otp: text(entry, 'otp'), attachments: attachmentsOf(entry), tags: entry.tags,
+    password: text(entry, 'Password'), url: text(entry, 'URL'), notes: text(entry, 'Notes'), otp: text(entry, 'otp'), recovery: text(entry, RECOVERY), attachments: attachmentsOf(entry), tags: entry.tags,
     expires: entry.times.expires && entry.times.expiryTime ? entry.times.expiryTime.getTime() : null,
     urls: entryUrls(entry).slice(1),
     iconId: entry.customIcon ? null : entry.icon ?? 0, color: entry.bgColor ?? '',
@@ -196,7 +196,9 @@ function group(db: kdbxweb.Kdbx, id: string): kdbxweb.KdbxGroup {
   return found
 }
 
-const STANDARD = ['Title', 'UserName', 'Password', 'URL', 'Notes', 'otp']
+/** Campo protegido com nome legível, para aparecer também no KeePassXC. */
+const RECOVERY = 'Códigos de recuperação'
+const STANDARD = ['Title', 'UserName', 'Password', 'URL', 'Notes', 'otp', RECOVERY]
 /** URLs adicionais seguem o padrão do KeePassXC: KP2A_URL, KP2A_URL_1… */
 const URL_FIELD = 'KP2A_URL'
 const isUrlField = (name: string): boolean => name === URL_FIELD || name.startsWith(`${URL_FIELD}_`)
@@ -224,6 +226,8 @@ export function writeEntry(db: kdbxweb.Kdbx, data: EntryData): string {
   entry.fields.set('Notes', data.notes)
   if (data.otp.trim()) entry.fields.set('otp', secret(data.otp.trim()))
   else entry.fields.delete('otp')
+  if (data.recovery.trim()) entry.fields.set(RECOVERY, secret(data.recovery.trim()))
+  else entry.fields.delete(RECOVERY)
   for (const name of customNames(entry)) entry.fields.delete(name)
   data.urls.map((u) => u.trim()).filter(Boolean).forEach((u, i) => entry.fields.set(i ? `${URL_FIELD}_${i}` : URL_FIELD, u))
   for (const attribute of data.attributes) {

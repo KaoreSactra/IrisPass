@@ -89,7 +89,7 @@ public class SecurePlugin extends Plugin {
             Context context = getContext();
             if (Build.VERSION.SDK_INT >= 26 && !context.getPackageManager().canRequestPackageInstalls()) {
                 context.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + context.getPackageName())).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-                call.reject("Permita instalar apps do IrisPass e toque em atualizar de novo");
+                call.reject("Permita instalar apps do Iris-Pass e toque em atualizar de novo");
                 return;
             }
             HttpURLConnection connection = (HttpURLConnection) new URL(url).openConnection();
@@ -126,7 +126,7 @@ public class SecurePlugin extends Plugin {
     @PluginMethod
     public void copy(PluginCall call) {
         ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-        ClipData clip = ClipData.newPlainText("IrisPass", call.getString("text", ""));
+        ClipData clip = ClipData.newPlainText("Iris-Pass", call.getString("text", ""));
         if (Build.VERSION.SDK_INT >= 24) {
             PersistableBundle extras = new PersistableBundle();
             extras.putBoolean(Build.VERSION.SDK_INT >= 33 ? ClipDescription.EXTRA_IS_SENSITIVE : "android.content.extra.IS_SENSITIVE", true);

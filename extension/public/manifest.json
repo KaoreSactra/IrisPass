@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "IrisPass",
-  "version": "0.1.2",
-  "description": "Preenchimento de senhas com o app IrisPass",
+  "name": "Iris-Pass",
+  "version": "0.1.9",
+  "description": "Preenchimento de senhas com o app Iris-Pass",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArxhOb26XSbKEg0qGB8xFpswJfnhRnuxXnRxHvOYJ5+IGT5kSkPyF+GvDjw2LcR/c58flazAzVkG+jn27vU7FS6nU7k0HT3ZJ0Lj+lSNUwTYPa1EVfWCBySdIGtwy4Qr5IFKcifyYCOrOZG7/jovu+VH3TkrGNb/jo87WFzQfICRK4EZS1EkDy+QFHp15W5tbV/VesX2jBBZzgiCrK/TqIj/UbgIOpEsIR1WTqWsTUw7Vp6BwgLIKeXcGTvF3DwLauiY2HbpNCJbioBXlY9l75GV29TGX0DLy6T5EGFXN/mq/J7fe8jmgYV3/COVmhUwNPyctXcdtBAGe//Zos68mnwIDAQAB",
   "browser_specific_settings": {
     "gecko": {
@@ -16,6 +16,7 @@
     }
   },
   "permissions": [
+    "contextMenus",
     "nativeMessaging",
     "storage",
     "tabs"
@@ -33,7 +34,7 @@
     "128": "icons/128.png"
   },
   "action": {
-    "default_title": "IrisPass",
+    "default_title": "Iris-Pass",
     "default_popup": "popup.html"
   },
   "content_scripts": [

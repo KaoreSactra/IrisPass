@@ -7,7 +7,7 @@ export interface Attachment { name: string; size: number }
 export interface Attribute { name: string; value: string; protected: boolean }
 export interface HistoryItem { index: number; date: number; title: string; username: string; url: string }
 export interface HealthItem { id: string; title: string; username: string; problems: string[] }
-export interface EntryData { id: string | null; groupId: string; title: string; username: string; password: string; url: string; notes: string; otp: string; attachments: Attachment[]; tags: string[]; expires: number | null; urls: string[]; attributes: Attribute[]; iconId: number | null; color: string; sequence: string; autotype: boolean; windows: string[] }
+export interface EntryData { id: string | null; groupId: string; title: string; username: string; password: string; url: string; notes: string; otp: string; recovery: string; attachments: Attachment[]; tags: string[]; expires: number | null; urls: string[]; attributes: Attribute[]; iconId: number | null; color: string; sequence: string; autotype: boolean; windows: string[] }
 export interface PickerItem { id: string; title: string; username: string; vault: string; matched: boolean }
 export interface VaultSettings { name: string; defaultUser: string; historyMax: number; recycleBin: boolean; mirror: string }
 export interface TypingSettings { shortcut: string; confirm: boolean; delay: number }

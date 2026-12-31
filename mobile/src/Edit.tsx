@@ -38,6 +38,7 @@ export function Edit({ initial, run, busy }: { initial: EntryData; run: Run; bus
       </div>
       <label>Site<input type="url" inputMode="url" autoCapitalize="none" value={data.url} onChange={(e) => set({ url: e.target.value })} /></label>
       <label>TOTP (chave ou otpauth://)<input autoCapitalize="none" autoComplete="off" value={data.otp} onChange={(e) => set({ otp: e.target.value })} /></label>
+      <label>Códigos de recuperação<textarea rows={4} autoCapitalize="none" autoComplete="off" spellCheck={false} placeholder="Um código por linha" value={data.recovery} onChange={(e) => set({ recovery: e.target.value })} /></label>
       <label>Grupo<select value={data.groupId} onChange={(e) => set({ groupId: e.target.value })}>{groups.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}</select></label>
       <label>Notas<textarea rows={4} value={data.notes} onChange={(e) => set({ notes: e.target.value })} /></label>
     </form>

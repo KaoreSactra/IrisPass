@@ -1,4 +1,4 @@
-# IrisPass
+# Iris-Pass
 
 Cofre de senhas próprio para Windows. Usa arquivos `.kdbx` (KDBX 4, Argon2id), compatíveis com KeePassXC e KeePassDX,
 sincronizados por um repositório **privado** no GitHub, com extensão de preenchimento para Firefox, Chrome e Edge.
@@ -44,9 +44,9 @@ Ele cria o repositório (padrão `irispass-cofres`) como privado e interrompe a 
 2. `npm run build:ext`.
 3. Chrome/Edge: `chrome://extensions` > Modo do desenvolvedor > Carregar sem compactação > `extension/dist/chrome`.
    Firefox: `about:debugging#/runtime/this-firefox` > Carregar extensão temporária > `extension/dist/firefox/manifest.json`.
-4. Clique no ícone da extensão > **Parear com o app** e confirme o código no IrisPass.
+4. Clique no ícone da extensão > **Parear com o app** e confirme o código no Iris-Pass.
 
-Uso: botão **IP** no campo de login, `Ctrl+Shift+L` ou o ícone da extensão.
+Uso: botão **IP** no campo de login, botão direito no campo > **Iris-Pass**, `Ctrl+Shift+L` ou o ícone da extensão.
 
 No Firefox, confira se a extensão tem permissão de acessar os dados de todos os sites. A instalação temporária some ao fechar o
 navegador; para ficar permanente, assine o pacote como "não listado" em addons.mozilla.org.
@@ -68,7 +68,7 @@ Agente SSH e chaves de acesso (passkeys).
 Botão direito numa entrada: copiar (usuário, senha, URL, atributos, TOTP), etiquetas, digitação automática, editar, caducar,
 clonar, eliminar, abrir URL e baixar favicon. Os atalhos do menu valem com a entrada selecionada e fora de um campo de texto.
 
-A digitação automática minimiza o IrisPass e digita na janela que estava atrás; confira qual é antes de usar.
+A digitação automática minimiza o Iris-Pass e digita na janela que estava atrás; confira qual é antes de usar.
 Não funciona em programas abertos como administrador.
 
 ## Vários cofres
@@ -137,12 +137,12 @@ copie para o celular e instale. No app, use um token fine-grained só do reposit
 
 ### Atualização pelo GitHub (Android)
 
-O app procura um `IrisPass-Android-X.Y.Z.apk` mais novo nos releases e oferece instalar. Se o repositório for privado, o
-token do celular precisa incluir `KaoreSactra/IrisPass` com "Contents: Read". Isso exige APK assinado sempre com a mesma
+O app procura um `Iris-Pass-Android-X.Y.Z.apk` mais novo nos releases e oferece instalar. Se o repositório for privado, o
+token do celular precisa incluir `KaoreSactra/Iris-Pass` com "Contents: Read". Isso exige APK assinado sempre com a mesma
 chave. Uma vez só, crie a chave (ela pede uma senha; guarde a chave e a senha em cópia segura):
 
 ```powershell
-mkdir "$env:USERPROFILE\.irispass"; & "C:\Program Files\Microsoft\jdk-21.0.13.103-hotspot\bin\keytool.exe" -genkeypair -keystore "$env:USERPROFILE\.irispass\release.jks" -alias irispass -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=IrisPass"
+mkdir "$env:USERPROFILE\.irispass"; & "C:\Program Files\Microsoft\jdk-21.0.13.103-hotspot\bin\keytool.exe" -genkeypair -keystore "$env:USERPROFILE\.irispass\release.jks" -alias irispass -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=Iris-Pass"
 ```
 
 Depois crie `.irispass\android-signing.properties` na sua pasta de usuário (use `/` no caminho):
@@ -158,11 +158,11 @@ Com isso, `npm run release` publica o APK junto com o instalador do PC.
 
 ## Publicar uma atualização
 
-O app instalado procura versões nos releases de `KaoreSactra/IrisPass`, público ou privado (privado usa o login do `gh` ou o
+O app instalado procura versões nos releases de `KaoreSactra/Iris-Pass`, público ou privado (privado usa o login do `gh` ou o
 token salvo no app). Nada é instalado sem confirmação. Uma vez só, crie o repositório (ele precisa ter ao menos um commit):
 
 ```powershell
-gh repo create KaoreSactra/IrisPass --private --add-readme
+gh repo create KaoreSactra/Iris-Pass --private --add-readme
 ```
 
 A cada versão nova, suba o número, faça o commit e o push, e publique (usa o login do `gh`):

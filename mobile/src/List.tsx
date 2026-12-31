@@ -10,7 +10,7 @@ import type { Notify, Page, Run } from './App'
 
 const fold = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
 
-const blank = (groupId: string, username: string): EntryData => ({ id: null, groupId, title: '', username, password: '', url: '', notes: '', otp: '', attachments: [], tags: [], expires: null, urls: [], attributes: [], iconId: null, color: '', sequence: '', autotype: true, windows: [] })
+const blank = (groupId: string, username: string): EntryData => ({ id: null, groupId, title: '', username, password: '', url: '', notes: '', otp: '', recovery: '', attachments: [], tags: [], expires: null, urls: [], attributes: [], iconId: null, color: '', sequence: '', autotype: true, windows: [] })
 
 export function List({ run, go, notify }: { run: Run; go: (page: Page) => void; notify: Notify }) {
   const [query, setQuery] = useState('')

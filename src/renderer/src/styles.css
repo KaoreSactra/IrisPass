@@ -111,6 +111,10 @@ aside nav { flex: 1; overflow: auto; display: flex; flex-direction: column; gap:
 .nav .more { visibility: hidden; margin-right: 3px; }
 .nav:hover .more, .nav:focus-within .more { visibility: visible; }
 .emoji { font-style: normal; width: 15px; text-align: center; }
+aside nav .fold { flex: none; display: grid; place-items: center; width: 18px; align-self: stretch; padding: 0; background: none; border: 0; color: var(--faint); }
+aside nav button.fold:hover { background: none; color: var(--text); }
+aside nav .fold + .nav-main { padding-left: 4px; }
+textarea.masked { -webkit-text-security: disc; }
 .group-form { display: flex; gap: 6px; padding: 2px 2px 8px; }
 aside footer { border-top: 1px solid var(--line); padding-top: 8px; display: flex; flex-direction: column; gap: 4px; }
 .sync { justify-content: flex-start; background: none; border: 0; white-space: normal; text-align: left; color: var(--muted); font-size: 12px; min-height: 30px; }

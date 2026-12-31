@@ -68,6 +68,7 @@ export function Detail({ id, run, go, notify }: { id: string; run: Run; go: (pag
       {field('Site', data.url, false, true)}
       {data.urls.map((url, i) => field(`Site ${i + 2}`, url, false, true))}
       {data.attributes.map((a) => field(a.name, a.value, a.protected))}
+      {field('Códigos de recuperação', data.recovery, true)}
       {field('Notas', data.notes)}
       <button className="danger" onClick={() => {
         if (!confirm('Excluir esta entrada? Fora da lixeira ela vai para a lixeira; dentro, é apagada de vez.')) return

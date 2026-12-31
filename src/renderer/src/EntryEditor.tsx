@@ -13,6 +13,7 @@ const SETS = [['upper', 'A-Z'], ['lower', 'a-z'], ['digits', '0-9'], ['symbols',
 export function EntryEditor({ initial, groups, onSaved, onDeleted, onRestored, onQr, image }: Props) {
   const [data, setData] = useState(initial)
   const [visible, setVisible] = useState(false)
+  const [showRecovery, setShowRecovery] = useState(false)
   const [generator, setGenerator] = useState(false)
   const [options, setOptions] = useState<GenOptions>({ length: 20, upper: true, lower: true, digits: true, symbols: true, excludeSimilar: true, symbolSet: '!@#$%&*' })
   const [code, setCode] = useState<Totp | null>(null)
@@ -52,7 +53,7 @@ export function EntryEditor({ initial, groups, onSaved, onDeleted, onRestored, o
     })
   }
 
-  const copy = (field: 'username' | 'password' | 'totp') => void run(async () => {
+  const copy = (field: 'username' | 'password' | 'totp' | 'recovery') => void run(async () => {
     await window.api.copy(id!, field)
     setNote('Copiado. A área de transferência será limpa em instantes.')
   })
@@ -174,6 +175,19 @@ export function EntryEditor({ initial, groups, onSaved, onDeleted, onRestored, o
             <button type="button" onClick={() => copy('totp')}><Copy size={15} />Copiar</button>
             <button type="button" onClick={onQr}><QrIcon size={15} />QR code</button>
           </div>
+        )}
+      </section>
+
+      <section className="card">
+        <label>Códigos de recuperação da conta
+          <textarea rows={4} className={data.recovery && !showRecovery ? 'mono masked' : 'mono'} spellCheck={false} placeholder="Um código por linha"
+            value={data.recovery} onChange={(e) => set('recovery', e.target.value)} />
+        </label>
+        {data.recovery && (
+          <span className="field">
+            <button type="button" onClick={() => setShowRecovery(!showRecovery)}>{showRecovery ? <EyeOff size={15} /> : <Eye size={15} />}{showRecovery ? 'Ocultar' : 'Ver'}</button>
+            {id && <button type="button" disabled={data.recovery !== initial.recovery} title="Salve antes se mudou os códigos" onClick={() => copy('recovery')}><Copy size={15} />Copiar</button>}
+          </span>
         )}
       </section>
 

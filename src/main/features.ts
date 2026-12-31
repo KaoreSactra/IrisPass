@@ -138,7 +138,7 @@ export async function importCsv(source: string): Promise<number> {
       if (!title) try { title = siteOf(item.url).hostname } catch { title = item.username }
       writeEntry(current, {
         id: null, groupId: target.uuid.id, title, username: item.username, password: item.password, url: item.url,
-        notes: item.notes, otp: item.otp, urls: [], attributes: [], attachments: [], tags: [], expires: null, iconId: null, color: '', sequence: '', autotype: true, windows: []
+        notes: item.notes, otp: item.otp, recovery: '', urls: [], attributes: [], attachments: [], tags: [], expires: null, iconId: null, color: '', sequence: '', autotype: true, windows: []
       })
     }
   })
